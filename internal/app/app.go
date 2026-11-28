@@ -1,0 +1,146 @@
+package app
+
+import (
+	"log"
+	"os"
+	"path/filepath"
+	"runtime"
+	"time"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+
+	"clash-moon/internal/assets"
+	"clash-moon/internal/config"
+	"clash-moon/internal/core"
+	"clash-moon/internal/pages"
+	"clash-moon/internal/platform"
+	"clash-moon/locales"
+)
+
+func Run(manifest []byte) {
+	root := os.Getenv("CLASH_MOON_HOME")
+	if root == "" {
+		dir, err := os.UserConfigDir()
+		if err != nil {
+			log.Fatal(err)
+		}
+		root = filepath.Join(dir, "clash-moon")
+	}
+	exe, _ := os.Executable()
+	bin := os.Getenv("CLASH_MOON_KERNEL")
+	if bin == "" {
+		bin = filepath.Join(filepath.Dir(exe), "mihomo", "mihomo.exe")
+		if _, err := os.Stat(bin); err != nil {
+			bin = filepath.Join("resources", runtime.GOOS+"-"+runtime.GOARCH, "mihomo", "mihomo.exe")
+		}
+	}
+	bin, _ = filepath.Abs(bin)
+	// The elevated instance must let the original app finish shutting down
+	// before MyGo checks its single-instance lock or SQLite opens the workspace.
+	resumeTUN, err := platform.AwaitRestart(os.Args[1:], root, bin)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if !mygo.App.RequestSingleInstanceLock() {
+		return
+	}
+	engine, err := core.Open(root, bin)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if len(os.Args) == 2 && os.Args[1] == "--migrate-only" {
+		if err := engine.Shutdown(); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	host := &Host{State: pages.New(engine.Workspace())}
+	a := host.State
+	a.OnDesktopSync = host.SyncDesktop
+	a.OnMeterTitle = host.setMeterTitle
+	a.Engine = engine
+	host.configureUpdates(root, manifest)
+	done := make(chan struct{})
+	mygo.App.WhenReady(func() {
+		mygo.Theme.SetSource(mygo.ThemeLight)
+		a.InitLanguage(a.Saved.Forms[config.App]["language"])
+		openWindow(host, root, bin)
+		if version := mygo.Updater.RolledBack(); version != "" {
+			a.Notify(locales.In(mygo.App.Locale()).RolledBack() + " (v" + version + ")")
+		}
+		a.Perform("", func() error {
+			if err := engine.Restart(); err != nil {
+				return err
+			}
+			if resumeTUN && !engine.Workspace().Enabled[config.TUN] {
+				return engine.Toggle(config.TUN, true)
+			}
+			return nil
+		}, func() {
+			if resumeTUN {
+				a.Success("虚拟网卡已开启")
+			}
+			if a.Saved.Forms[config.App].On("updateSubs") {
+				pages.RefreshSources(a, "", true)
+			}
+		})
+		win := a.Win
+		go func() {
+			tick := time.NewTicker(time.Second)
+			defer tick.Stop()
+			for {
+				select {
+				case <-done:
+					return
+				case <-tick.C:
+					win.Update(func() {
+						a.Poll()
+						a.UpdateTick(time.Now())
+					})
+				}
+			}
+		}()
+	})
+	mygo.App.OnQuit(func() {
+		a.Closing = true
+		a.CancelUpdate()
+		host.closeMenu()
+		close(done)
+		if a.Overview.Cancel != nil {
+			a.Overview.Cancel()
+		}
+		if err := engine.Shutdown(); err != nil {
+			log.Print(err)
+		}
+	})
+	if err := mygo.App.Run(); err != nil {
+		_ = engine.Shutdown()
+		log.Fatal(err)
+	}
+}
+
+func openWindow(a *Host, root, bin string) {
+	a.Win = mygo.NewWindow(mygo.WindowOptions{
+		Title: "Clash Moon", Width: 1100, Height: 730,
+		MinWidth: 620, MinHeight: 440,
+		Content:  ui.View(func() { pages.Render(a.State) }),
+		StateKey: "clash-moon-1.1", BackgroundColor: "#f5f8f7",
+	})
+	_ = a.Win.SetIcon(assets.IconPNG)
+	a.RequestAdmin = func() { a.RestartAsAdmin(root, bin) }
+	a.Win.OnRestore(a.Resume)
+	a.Win.OnShow(a.Resume)
+	a.Win.OnClose(func(e *mygo.CloseEvent) {
+		if a.InstallingUpdate() {
+			e.PreventDefault()
+		}
+	})
+	a.Win.OnClosed(func() {
+		if (a.Meter != nil || a.menu != nil) && !a.Closing {
+			mygo.App.Quit()
+		}
+	})
+	mygo.App.OnSecondInstance(func([]string, string) { a.Show() })
+	a.SyncDesktop()
+}

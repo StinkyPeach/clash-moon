@@ -1,0 +1,98 @@
+name: Release Clash Moon
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      CGO_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Validate stable version and repository
+        run: |
+          $app = Get-Content mygo.json -Raw | ConvertFrom-Json
+          if ($env:GITHUB_REPOSITORY -ne $app.updates.github -or
+              $env:GITHUB_REF_NAME -cne "v$($app.version)" -or
+              $app.version -notmatch '^\d+\.\d+\.\d+$' -or
+              $app.updates.deltas -ne 0) { throw 'Check tag, repository and mygo.json' }
+          "VERSION=$($app.version)" >> $env:GITHUB_ENV
+      - name: Check application and bundle verified Mihomo
+        run: |
+          go tool mygo i18n check -generated
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          go tool mygo vet .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          go test ./...
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          go run ./cmd/bundle-core
+      - name: Prepare NSIS
+        run: |
+          $nsis = "${env:ProgramFiles(x86)}\NSIS"
+          if (!(Test-Path "$nsis\makensis.exe")) {
+            choco install nsis --yes --no-progress
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          $nsis >> $env:GITHUB_PATH
+      - name: Build installer and sign full archive
+        env:
+          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
+        run: |
+          if (!$env:MYGO_UPDATER_PRIVATE_KEY) { throw 'Missing updater signing key' }
+          go tool mygo build -platform windows/amd64 -o build/release
+      - name: Prepare and verify release assets
+        run: |
+          $dir = "build/release/windows-amd64"
+          $out = (New-Item -ItemType Directory build/publish).FullName
+          $manifest = Get-Content "$dir/update-windows-amd64.json" -Raw | ConvertFrom-Json
+          $archive = "clash-moon-$env:VERSION-windows-amd64.tar.gz"
+          if (!$manifest.signature2 -or $manifest.deltas -or $manifest.version -ne $env:VERSION -or
+              $manifest.size -ne (Get-Item "$dir/$archive").Length -or
+              $manifest.url -ne "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/$archive") {
+            throw 'Invalid signed release manifest'
+          }
+          Copy-Item "$dir/$archive", "$dir/update-windows-amd64.json", "$dir/clash-moon-setup-$env:VERSION-amd64.exe" -Destination $out
+          $notices = "THIRD-PARTY-NOTICES.txt"
+          if ((Get-FileHash "resources/$notices").Hash -ne (Get-FileHash "$dir/$notices").Hash) {
+            throw 'Bundled third-party notices differ from the source'
+          }
+          tar.exe -a -cf "$out/clash-moon-$env:VERSION-windows-amd64-portable.zip" -C $dir .mygo-files clash-moon.exe icon.png mihomo $notices
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $checksums = Get-ChildItem $out -File | Sort-Object Name | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"
+          }
+          $checksums | Set-Content "$out/SHA256SUMS" -Encoding ascii
+          $manifest.notes | Set-Content build/notes.md -Encoding utf8
+      - name: Upload to draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $draft = gh release view $tag --json isDraft --jq .isDraft
+          if ($LASTEXITCODE) {
+            gh release create $tag --verify-tag --draft --title "Clash Moon $tag" --notes-file build/notes.md
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          } elseif ($draft -ne 'true') {
+            throw 'Refusing to overwrite a published release'
+          } else {
+            gh release edit $tag --notes-file build/notes.md
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          $files = (Get-ChildItem build/publish -File).FullName
+          gh release upload $tag @files --clobber

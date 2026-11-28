@@ -1,0 +1,307 @@
+package core
+
+import (
+	"bufio"
+	"cmp"
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+
+	"go.yaml.in/yaml/v3"
+
+	"clash-moon/internal/config"
+	"clash-moon/internal/platform"
+)
+
+func (e *Engine) stop() {
+	e.flushUsage()
+	e.run.Stop()
+	if e.run != nil {
+		_ = os.Remove(filepath.Join(e.work, "config.yaml"))
+	}
+	e.run = nil
+	e.totals = usageCounters{}
+	e.last = time.Time{}
+	e.state = config.Status{Events: e.state.Events, Past: e.state.Past}
+}
+
+func (e *Engine) Shutdown() error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.closed {
+		return nil
+	}
+	e.closed = true
+	err := e.os.Release()
+	e.stop()
+	return errors.Join(err, e.db.Close())
+}
+
+// InstallUpdate is only called with a verified local archive. Keep polling
+// and other engine operations out of the brief network interruption.
+func (e *Engine) InstallUpdate(install func() error) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.closed {
+		return errors.New("应用已退出")
+	}
+	if err := e.os.Release(); err != nil {
+		return err
+	}
+	running := e.run != nil
+	e.stop()
+	err := install()
+	if err != nil && running {
+		return errors.Join(err, e.boot(e.saved))
+	}
+	return err
+}
+
+func (e *Engine) Restart() error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.closed {
+		return errors.New("应用已退出")
+	}
+	if err := e.os.Release(); err != nil {
+		return err
+	}
+	e.stop()
+	e.retry = 0
+	if permissionErr := platform.TunPermission(); e.saved.Enabled[config.TUN] && permissionErr != nil {
+		w := e.saved.Copy()
+		w.Enabled[config.TUN] = false
+		if err := e.boot(w); err != nil {
+			return err
+		}
+		err := e.store().Save(w, false, "")
+		e.saved = w
+		if err != nil {
+			return err
+		}
+		return permissionErr
+	}
+	return e.boot(e.saved)
+}
+
+// Keep available ports intact and hold all candidates until the whole set is known.
+func (e *Engine) RecoverPorts() error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.run != nil || !e.state.PortConflict {
+		return errors.New("端口状态已变化，请重试")
+	}
+	w := e.saved.Copy()
+	if err := allocatePorts(w.Forms[config.Kernel]); err != nil {
+		return err
+	}
+	return e.change(w, config.Kernel)
+}
+
+func allocatePorts(k config.Fields) error {
+	var held []net.Listener
+	defer func() {
+		for _, l := range held {
+			l.Close()
+		}
+	}()
+	var conflicts []string
+	for _, name := range []string{"mixed", "socks", "http"} {
+		if !k.On(name + "On") {
+			continue
+		}
+		l, err := net.Listen("tcp4", "127.0.0.1:"+k[name])
+		if err != nil {
+			conflicts = append(conflicts, name)
+			continue
+		}
+		held = append(held, l)
+	}
+	for _, name := range conflicts {
+		l, err := net.Listen("tcp4", "127.0.0.1:0")
+		if err != nil {
+			return err
+		}
+		held = append(held, l)
+		k[name] = strconv.Itoa(l.Addr().(*net.TCPAddr).Port)
+	}
+	return nil
+}
+
+func (e *Engine) boot(w config.Workspace) (err error) {
+	conflict := false
+	defer func() {
+		if err != nil {
+			e.stop()
+			e.state.PortConflict = conflict
+			e.state.Fault = Scrub(err.Error())
+			e.emit("ERROR", e.state.Fault)
+		}
+	}()
+	if w.Enabled[config.TUN] {
+		if err = platform.TunPermission(); err != nil {
+			return err
+		}
+	}
+	if _, err = os.Stat(e.exe); err != nil {
+		return errors.New("未找到 Mihomo，请检查随包内核")
+	}
+	k := w.Forms[config.Kernel]
+	for _, p := range []string{"mixed", "socks", "http"} {
+		if k.On(p + "On") {
+			l, er := net.Listen("tcp4", "127.0.0.1:"+k[p])
+			if er != nil {
+				conflict = true
+				return fmt.Errorf("端口 %s 不可用，请修改端口后重试", k[p])
+			}
+			l.Close()
+		}
+	}
+	l, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		return err
+	}
+	addr := l.Addr().String()
+	l.Close()
+	secret := cmp.Or(k["secret"], platform.RandomID()+platform.RandomID())
+	b, err := config.Compile(w, addr, secret)
+	if err != nil {
+		return err
+	}
+	file := filepath.Join(e.work, "config.yaml")
+	if err = platform.AtomicWrite(file, b); err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			_ = os.Remove(file)
+		}
+	}()
+	cmd := exec.Command(e.exe, "-d", e.work, "-f", file)
+	platform.Hidden(cmd)
+	stream, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	cmd.Stderr = cmd.Stdout
+	if err = cmd.Start(); err != nil {
+		return err
+	}
+	release, err := platform.BindProcess(cmd.Process.Pid)
+	if err != nil {
+		cmd.Process.Kill()
+		cmd.Wait()
+		return err
+	}
+	p := &Process{Cmd: cmd, Secret: secret, Addr: addr, Release: release, Done: make(chan struct{})}
+	e.run = p
+	go func() {
+		defer close(p.Done)
+		scan := bufio.NewScanner(stream)
+		scan.Buffer(make([]byte, 16384), 2<<20)
+		for scan.Scan() {
+			line := scan.Text()
+			level := "INFO"
+			if _, rest, ok := strings.Cut(line, "level="); ok {
+				level = strings.ToUpper(strings.SplitN(rest, " ", 2)[0])
+			}
+			if level == "WARNING" {
+				level = "WARN"
+			}
+			if _, msg, ok := strings.Cut(line, "msg="); ok {
+				line = strings.Trim(msg, "\"")
+			}
+			e.emit(level, line)
+		}
+		cmd.Wait()
+	}()
+	var version struct{ Version string }
+	for end := time.Now().Add(12 * time.Second); ; {
+		select {
+		case <-p.Done:
+			e.drain()
+			return errors.New("内核启动失败，请查看实时日志")
+		default:
+		}
+		if p.Get("/version", &version) == nil && version.Version != "" {
+			break
+		}
+		if time.Now().After(end) {
+			return errors.New("内核未响应，请检查配置后重试")
+		}
+		time.Sleep(70 * time.Millisecond)
+	}
+	if err = p.Verify(w); err != nil {
+		return err
+	}
+	if err = p.Restore(w); err != nil {
+		return err
+	}
+	if w.Enabled[config.System] {
+		if err = e.os.Apply(w.ProxyOptions()); err != nil {
+			return err
+		}
+	}
+	e.state.Started = time.Now()
+	e.state.Version = version.Version
+	e.state.Fault = ""
+	e.updateRouting(w)
+	e.emit("INFO", "Mihomo "+version.Version+" 已启动")
+	return nil
+}
+
+func (e *Engine) reload(w config.Workspace) error {
+	if w.Enabled[config.TUN] {
+		if err := platform.TunPermission(); err != nil {
+			return err
+		}
+	}
+	b, err := config.Compile(w, e.run.Addr, e.run.Secret)
+	if err != nil {
+		return err
+	}
+	if err = e.run.Set("PUT", "/configs?force=true", map[string]string{"payload": string(b)}); err != nil {
+		return err
+	}
+	if err = e.run.Verify(w); err != nil {
+		return err
+	}
+	if err = platform.AtomicWrite(filepath.Join(e.work, "config.yaml"), b); err != nil {
+		return err
+	}
+	e.updateRouting(w)
+	return e.run.Restore(w)
+}
+
+func validateMihomo(cfg config.Doc, exe, dir, work string) error {
+	b, err := yaml.Marshal(cfg)
+	if err != nil {
+		return err
+	}
+	file, err := os.CreateTemp(filepath.Join(dir, "cache"), "check-*.yaml")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(file.Name())
+	_, err = file.Write(b)
+	file.Close()
+	if err != nil {
+		return err
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, exe, "-t", "-d", work, "-f", file.Name())
+	platform.Hidden(cmd)
+	if cmd.Run() != nil {
+		return errors.New("Mihomo 校验失败，请检查订阅配置，原有配置已保留")
+	}
+	return nil
+}
