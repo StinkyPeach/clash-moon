@@ -1,7 +1,7 @@
 {
   "name": "clash-moon",
   "identifier": "com.clashmoon.app",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "updates": {
     "github": "StinkyPeach/clash-moon",
     "publicKey": "EqrBoRIWhMofXrMwd++EdWQBikTsMwYetnZkXuPP5bE=",
