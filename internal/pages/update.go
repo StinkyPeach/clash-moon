@@ -12,6 +12,8 @@ import (
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/markdown"
+	"github.com/egoist/mygo/ui/markdown/parser"
 
 	"clash-moon/internal/assets"
 	"clash-moon/internal/config"
@@ -387,7 +389,7 @@ func (a *State) updateBody() {
 	}
 	if notes := strings.TrimSpace(rel.Notes); notes != "" {
 		ui.ScrollView().Style(s.MaxHeight(158), s.Background(widgets.Soft), s.Radius(8)).Children(func() {
-			widgets.RawText(notes, 13, widgets.Ink).Selectable().Style(s.Padding(12), s.LineHeight(1.55))
+			releaseNotes(notes)
 		})
 	}
 	widgets.Row(8).Children(func() {
@@ -397,6 +399,29 @@ func (a *State) updateBody() {
 			widgets.Meta(rel.Date.Local().Format("2006/01/02"))
 		}
 	})
+}
+
+func releaseNotes(notes string) {
+	// Keep unusually large feeds selectable without creating a view per block.
+	if len(notes) > 32<<10 || strings.Count(notes, "\n") > 512 {
+		widgets.RawText(notes, 13, widgets.Ink).Selectable().Style(s.Padding(12), s.LineHeight(1.55))
+		return
+	}
+	markdown.View(notes, &markdown.Options{
+		Extensions:         parser.ExtTagFilter,
+		PreserveLineBreaks: true,
+		WrapCode:           true,
+		OnLink:             func(string) {}, // Release notes are display-only.
+		Theme: &markdown.Theme{
+			Font: assets.Family(), FontSize: 13, LineHeight: 1.55,
+			Text: widgets.Ink, Muted: widgets.Muted, Link: widgets.Ink,
+			CodeFont: assets.CodeFamily(), Code: widgets.Accent, CodeBackground: widgets.Mint,
+			BlockSpacing: .55, ListIndent: 1.2,
+			Headings: [6]markdown.HeadingStyle{
+				2: {Size: 1.08, Weight: 600, Top: .75, Bottom: .3},
+			},
+		},
+	}).Style(s.Padding(12))
 }
 
 func (a *State) updateActions() {
