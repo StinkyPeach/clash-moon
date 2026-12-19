@@ -131,15 +131,30 @@ func openWindow(a *Host, root, bin string) {
 	a.RequestAdmin = func() { a.RestartAsAdmin(root, bin) }
 	a.Win.OnRestore(a.Resume)
 	a.Win.OnShow(a.Resume)
-	a.Win.OnClose(func(e *mygo.CloseEvent) {
-		if a.InstallingUpdate() {
+	// App.Quit and Relaunch also dispatch OnClose. Only a window-level
+	// close should leave the proxy running in the background.
+	mygo.App.OnBeforeQuit(func(e *mygo.QuitEvent) {
+		if a.InstallingUpdate() && !e.SessionEnding {
 			e.PreventDefault()
+			return
 		}
+		a.Closing = true
 	})
-	a.Win.OnClosed(func() {
-		if (a.Meter != nil || a.menu != nil) && !a.Closing {
-			mygo.App.Quit()
+	mygo.App.OnQuitCanceled(func() { a.Closing = false })
+	a.Win.OnClose(func(e *mygo.CloseEvent) {
+		if a.Closing {
+			return
 		}
+		e.PreventDefault()
+		if a.InstallingUpdate() {
+			return
+		}
+		if a.Tray == nil {
+			// Keep an accessible restore target when the tray is unavailable.
+			a.Win.Minimize()
+			return
+		}
+		a.Win.Hide()
 	})
 	mygo.App.OnSecondInstance(func([]string, string) { a.Show() })
 	a.SyncDesktop()
