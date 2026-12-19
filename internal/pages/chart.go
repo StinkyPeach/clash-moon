@@ -21,17 +21,19 @@ func windowSamples(out, data []config.Sample, seconds int64) []config.Sample {
 	if len(data) == 0 {
 		return nil
 	}
-	end := data[len(data)-1].At
+	start := data[len(data)-1].At - seconds
 	step := max(1, seconds/150)
 	for i := 0; i < len(data); {
 		v := data[i]
 		i++
-		if v.At < end-seconds {
+		// Anchor averages to the clock so scrolling never regroups old samples.
+		// Drop the leftmost bucket as a whole once its start leaves the window.
+		bucket := v.At / step
+		if bucket*step < start {
 			continue
 		}
-		bucket := (end - v.At) / step
 		n := int64(1)
-		for i < len(data) && (end-data[i].At)/step == bucket {
+		for i < len(data) && data[i].At/step == bucket {
 			v.Up += data[i].Up
 			v.Down += data[i].Down
 			v.At = data[i].At
