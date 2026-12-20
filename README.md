@@ -1,44 +1,73 @@
-<h1 align="center">
-  <img src="./internal/assets/runtime-icon.png" width="112" height="112" alt="薄荷绿背景下的月亮猫" />
-  <br />
-  Clash Moon
-</h1>
+<p align="center">
+  <img src="./internal/assets/runtime-icon.png" width="104" height="104" alt="Clash Moon" />
+</p>
+
+<h1 align="center">Clash Moon</h1>
 
 <p align="center">
-  基于 <a href="https://github.com/MetaCubeX/mihomo">Mihomo</a> 的桌面代理客户端
+  A native desktop proxy client powered by <strong>Mihomo</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/StinkyPeach/clash-moon/releases">下载发布版</a>
-  · <a href="./CHANGELOG.md">更新日志</a>
-  · <a href="https://github.com/StinkyPeach/clash-moon/issues">反馈问题</a>
+  <strong>English</strong> · <a href="./docs/readme/README.zh-Hans.md">简体中文</a> · <a href="./docs/readme/README.zh-Hant.md">繁體中文</a> · <a href="./docs/readme/README.ja.md">日本語</a>
 </p>
 
-Clash Moon（月亮猫）使用 Go 和 [MyGo](https://github.com/egoist/mygo) 构建原生桌面界面。你可以在主窗口管理订阅、测试节点延迟、查看每条连接命中的规则，也可以直接从系统托盘切换节点和代理模式。
+<p align="center">
+  <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/Windows-x64-10785F?labelColor=253D38" alt="Windows x64" /></a>
+  <a href="https://github.com/egoist/mygo"><img src="https://img.shields.io/badge/Go-MyGo-10785F?labelColor=253D38" alt="Go · MyGo" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-10785F?labelColor=253D38" alt="GPL-3.0" /></a>
+</p>
 
-## 界面预览
+<p align="center">
+  <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><strong>Download latest release</strong></a>
+  &nbsp; · &nbsp; <a href="#features">Features</a>
+  &nbsp; · &nbsp; <a href="#platform-support">Platform support</a>
+  &nbsp; · &nbsp; <a href="./CHANGELOG.md">Changelog</a>
+  &nbsp; · &nbsp; <a href="https://github.com/StinkyPeach/clash-moon/issues">Report an issue</a>
+</p>
 
-| 概览 | 代理组 |
+## Screenshots
+
+| Overview | Proxy groups |
 | :---: | :---: |
-| [![概览页的实时速率、流量曲线和出口 IP 信息](./docs/screenshots/overview.png)](./docs/screenshots/overview.png) | [![代理组中按延迟排序的节点及当前选择](./docs/screenshots/proxies.png)](./docs/screenshots/proxies.png) |
+| [![Live transfer rates, traffic history, and exit IP address](./docs/screenshots/overview.png)](./docs/screenshots/overview.png) | [![Proxies sorted by latency with the active proxy highlighted](./docs/screenshots/proxies.png)](./docs/screenshots/proxies.png) |
 
-## 功能亮点
+## Features
 
-- **订阅管理**　通过链接导入订阅，或直接拖入本地 YAML 文件。
-- **节点选择**　按代理组批量测速，按地区筛选节点，按延迟或名称排序。
-- **代理与分流**　支持系统代理和 TUN 虚拟网卡，可在规则、全局、直连三种模式间切换，单独启用或停用分流规则。
-- **流量与连接**　在概览中查看实时网速、历史流量和出口 IP。
-- **配置编辑**　内置 YAML 编辑器，支持语法高亮、折叠和查找。可单独配置 DNS 与流量嗅探覆写。
-- **托盘与悬浮窗**　右键点击托盘中的月亮猫即可切换订阅、测速或开关代理。
+- **Routing** — Use the system proxy or a TUN interface in Rule, Global, or Direct mode.
+- **Profiles** — Import subscriptions by URL, drag and drop local YAML files, and refresh subscriptions in bulk.
+- **Configuration** — Edit YAML in the app and override DNS and domain sniffing settings independently.
+- **Proxy groups** — Test latency in parallel, filter proxies by region, and sort by response time.
+- **Connection diagnostics** — Filter by process or domain, inspect matched rules and proxy chains, and follow live logs.
+- **Traffic monitoring** — Track current speeds, traffic history, transfer totals, and your exit IP address.
+- **Floating speed meter** — Monitor upload and download speeds in a movable desktop widget.
+- **System tray** — Switch profiles, proxies, and routing modes while Clash Moon runs in the background.
+- **Interface languages** — Choose English, Simplified Chinese, or Traditional Chinese, or follow the system language.
 
-界面支持简体中文、繁體中文和 English，也可跟随系统语言。
+## Platform support
 
-## 下载
+- [x] Windows x64
+- [ ] Linux
+- [ ] macOS
 
-Clash Moon 通过 [GitHub Releases](https://github.com/StinkyPeach/clash-moon/releases) 发布，分为**安装版（EXE）**和**便携版（ZIP）**。两者均内置 Mihomo 内核，支持检查新版本、后台下载和签名验证，安装前会提示你确认重启。
+## Download and installation
 
-## 致谢
+Both packages in the [latest Windows x64 release](https://github.com/StinkyPeach/clash-moon/releases/latest) include Mihomo.
 
-感谢 [Mihomo](https://github.com/MetaCubeX/mihomo) 和 [MyGo](https://github.com/egoist/mygo) 提供代理内核与原生界面框架。
+| Package | Filename | Installation |
+| --- | --- | --- |
+| **Installer** | `clash-moon-setup-*-amd64.exe` | Run the setup wizard. |
+| **Portable** | `clash-moon-*-windows-amd64-portable.zip` | Extract the entire archive and run `clash-moon.exe`. |
 
-[第三方组件及许可声明](./resources/THIRD-PARTY-NOTICES.txt)
+Both packages support in-app update checks, background downloads, and signature verification. Clash Moon asks for confirmation before installing an update and restarting.
+
+## Acknowledgments
+
+- [Mihomo](https://github.com/MetaCubeX/mihomo) — The proxy core that handles network protocols, rule-based routing, and DNS resolution.
+- [MyGo](https://github.com/egoist/mygo) — The native Go desktop framework that powers the interface, windows, and system tray.
+
+## License
+
+Clash Moon is licensed under the [GNU GPL v3.0](./LICENSE).
+
+[Third-party notices and licenses](./resources/THIRD-PARTY-NOTICES.txt)

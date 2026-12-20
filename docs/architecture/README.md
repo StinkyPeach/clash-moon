@@ -1,0 +1,45 @@
+# Clash Moon 工程结构
+
+根入口 [main.go](../../main.go) 调用 [app.Run](../../internal/app/app.go)。应用使用一个 Go 模块，MyGo 库和工具版本都由根目录的 `go.mod` 固定。构建工具位于 `cmd`，应用代码集中在 `internal` 的八个包中。
+
+## 按功能查找代码
+
+| 功能 | 位置 |
+| --- | --- |
+| 启动、单实例、主窗口、提权交接、退出 | [app/app.go](../../internal/app/app.go) |
+| 托盘、悬浮窗与网速动画 | [app/tray.go](../../internal/app/tray.go)、[app/floating.go](../../internal/app/floating.go) |
+| 页面分派、标题栏、底栏、侧栏 | [pages/layout.go](../../internal/pages/layout.go)、[pages/sidebar.go](../../internal/pages/sidebar.go) |
+| 概览、出口 IP、流量图 | [pages/overview.go](../../internal/pages/overview.go)、[pages/chart.go](../../internal/pages/chart.go) |
+| 订阅导入、拖放、更新、YAML 编辑器 | [pages/subscriptions.go](../../internal/pages/subscriptions.go) |
+| 代理组、排序、测速 | [pages/proxies.go](../../internal/pages/proxies.go) |
+| 分流、连接、日志 | [rules.go](../../internal/pages/rules.go)、[connections.go](../../internal/pages/connections.go)、[logs.go](../../internal/pages/logs.go) |
+| 应用和内核设置、网络接入、系统代理、TUN、DNS 与嗅探 | [settings.go](../../internal/pages/settings.go)、[network.go](../../internal/pages/network.go)、[overrides.go](../../internal/pages/overrides.go) |
+| 原生控件、弹窗、菜单与主题 | [ui](../../internal/ui)，调用处使用别名 `widgets` 区分 MyGo 的 `ui` |
+| 内核启动、控制接口、路由、流量和更新 | [core](../../internal/core) |
+| 配置模型、表单校验、订阅处理、SQLite 与 YAML | [config](../../internal/config) |
+| 系统代理、管理员重启、开机启动、进程管理与文件保护 | [platform](../../internal/platform) |
+| 界面语言、字体、图标与嵌入资源 | [locales](../../locales)、[assets](../../internal/assets) |
+
+## 窗口与页面
+
+每个主窗口的 `app.Host` 持有一份 [pages.State](../../internal/pages/state.go)。页面切换只更新导航和相关交互状态。各页的 `render…` 方法在同一包内共享设置草稿、弹窗和异步操作。增加页面时，在 `pages` 下按功能命名文件，并在 `layout.go` 中注册分派。
+
+MyGo 在 UI 线程构建界面。后台任务通过 `Window.Update` 发布结果。[actions.go](../../internal/pages/actions.go) 中的轮询版本号和概览查询序号用于忽略过期结果。界面使用 MyGo 1.0 的保留模式。窗口创建时挂载视图，页面结构、实时采样、输入草稿和筛选结果通过信号触发更新。虚拟列表通过 `TrackScroll` 保存滚动位置，组件卸载时通过 `ui.OnCleanup` 释放引用。页面通过回调通知宿主同步桌面窗口和语言。
+
+## 订阅和持久化
+
+界面调用 [core.Engine.Refresh](../../internal/core/subscriptions.go)。[subscription.go](../../internal/config/subscription.go) 负责下载和响应头解析，[nodes.go](../../internal/config/nodes.go) 处理节点名称和引用。[mihomo.go](../../internal/config/mihomo.go) 生成内核配置，[process.go](../../internal/core/process.go) 调用 Mihomo 校验临时文件。提交前引擎会再次核对原订阅，避免覆盖下载期间的修改。
+
+[engine.go](../../internal/core/engine.go) 协调运行中的进程、配置生效、保存与失败回滚。[storage.go](../../internal/config/storage.go) 与 [profiles.go](../../internal/config/profiles.go) 管理工作区、订阅文件、SQLite 及旧版本迁移。系统代理只接收 `platform.ProxyOptions`，平台包无需读取整个工作区。内核、配置和平台包都不依赖 GUI。
+
+## 语言资源
+
+[mygo.json](../../mygo.json) 指定 [locales](../../locales) 为消息目录，源语言为 `zh-Hans`。MyGo 生成的 [catalog_gen.go](../../locales/catalog_gen.go) 嵌入消息、注册语言和框架控件译文，并提供带类型的消息函数。
+
+[preferences.go](../../internal/pages/preferences.go) 将保存的语言选项交给 `App.SetLocale`。跟随系统时传入空字符串。界面按当前窗口的 `c.Locale()` 获取文案，语言变化后单独刷新悬浮窗标题。[options.go](../../internal/ui/options.go) 把已有选项值映射到消息方法，保留控件标识和工作区原值。[status.go](../../internal/pages/status.go) 识别应用产生的状态和错误，并把参数交给生成的函数。外部诊断、节点名和订阅名保留原文。
+
+## 构建与资源
+
+- 更换打包图标 `resources/icon.png` 时，同步替换 128 × 128 的运行图标 `internal/assets/runtime-icon.png`。字体、运行图标、SVG 和图标表由 [assets.go](../../internal/assets/assets.go) 嵌入。
+- `resources` 保存打包图标、许可文件和各平台的 Mihomo。开发缓存位于 `.mygo`，构建输出位于 `build`。
+- 在根目录依次执行 `go build ./...`、`go vet ./...` 和 `go tool mygo vet .`。历史内存分析见 [performance](../performance)。
