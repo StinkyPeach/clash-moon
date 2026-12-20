@@ -167,6 +167,8 @@ func Configuration(w Workspace, addr, secret string) (Doc, error) {
 		}
 		if f.On("policy") {
 			d["nameserver-policy"] = pairs(f.List("policies"))
+		} else if dns, _ := raw["dns"].(Doc); dns["nameserver-policy"] != nil {
+			d["nameserver-policy"] = dns["nameserver-policy"]
 		}
 		if f.On("hosts") {
 			cfg["hosts"] = pairs(f.List("entries"))
@@ -189,11 +191,17 @@ func Configuration(w Workspace, addr, secret string) (Doc, error) {
 	return cfg, nil
 }
 
+// SplitMapping keeps any additional '=' characters in the resolver URL.
+func SplitMapping(line string) (string, string) {
+	key, value, _ := strings.Cut(line, "=")
+	return strings.TrimSpace(key), strings.TrimSpace(value)
+}
+
 func pairs(lines []string) Doc {
 	out := Doc{}
 	for _, line := range lines {
-		k, v, _ := strings.Cut(line, "=")
-		out[strings.TrimSpace(k)] = strings.TrimSpace(v)
+		k, v := SplitMapping(line)
+		out[k] = v
 	}
 	return out
 }

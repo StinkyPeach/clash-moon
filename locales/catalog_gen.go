@@ -1668,16 +1668,52 @@ func (msgs Messages) DnsPolicy() string {
 	return Catalog.Format(msgs.locale, "dnsPolicy", nil)
 }
 
-// DnsServerResolution says "DNS 服务器域名解析"
+// DnsDomainResolvers says "DNS域名解析服务器"
 // in the language the app shows.
-func DnsServerResolution() string {
-	return i18n.Say(func(l string) string { return In(l).DnsServerResolution() })
+func DnsDomainResolvers() string {
+	return i18n.Say(func(l string) string { return In(l).DnsDomainResolvers() })
 }
 
-// DnsServerResolution says "DNS 服务器域名解析"
+// DnsDomainResolvers says "DNS域名解析服务器"
 // in the language of msgs.
-func (msgs Messages) DnsServerResolution() string {
-	return Catalog.Format(msgs.locale, "dnsServerResolution", nil)
+func (msgs Messages) DnsDomainResolvers() string {
+	return Catalog.Format(msgs.locale, "dnsDomainResolvers", nil)
+}
+
+// DnsResolver says "DNS 服务器"
+// in the language the app shows.
+func DnsResolver() string {
+	return i18n.Say(func(l string) string { return In(l).DnsResolver() })
+}
+
+// DnsResolver says "DNS 服务器"
+// in the language of msgs.
+func (msgs Messages) DnsResolver() string {
+	return Catalog.Format(msgs.locale, "dnsResolver", nil)
+}
+
+// Domain says "域名"
+// in the language the app shows.
+func Domain() string {
+	return i18n.Say(func(l string) string { return In(l).Domain() })
+}
+
+// Domain says "域名"
+// in the language of msgs.
+func (msgs Messages) Domain() string {
+	return Catalog.Format(msgs.locale, "domain", nil)
+}
+
+// DomainOrRule says "域名或规则"
+// in the language the app shows.
+func DomainOrRule() string {
+	return i18n.Say(func(l string) string { return In(l).DomainOrRule() })
+}
+
+// DomainOrRule says "域名或规则"
+// in the language of msgs.
+func (msgs Messages) DomainOrRule() string {
+	return Catalog.Format(msgs.locale, "domainOrRule", nil)
 }
 
 // DomainKeyword says "域名关键词"
@@ -1980,13 +2016,13 @@ func (msgs Messages) EnabledPortsMustBeUnique() string {
 	return Catalog.Format(msgs.locale, "enabledPortsMustBeUnique", nil)
 }
 
-// EnterADomainAddressPair says "请填写域名 = 地址"
+// EnterADomainAddressPair says "请同时填写域名和地址"
 // in the language the app shows.
 func EnterADomainAddressPair() string {
 	return i18n.Say(func(l string) string { return In(l).EnterADomainAddressPair() })
 }
 
-// EnterADomainAddressPair says "请填写域名 = 地址"
+// EnterADomainAddressPair says "请同时填写域名和地址"
 // in the language of msgs.
 func (msgs Messages) EnterADomainAddressPair() string {
 	return Catalog.Format(msgs.locale, "enterADomainAddressPair", nil)
@@ -3996,13 +4032,13 @@ func (msgs Messages) OverrideDestination() string {
 	return Catalog.Format(msgs.locale, "overrideDestination", nil)
 }
 
-// OverrideDnsPolicy says "覆盖 DNS 策略"
+// OverrideDnsPolicy says "自定义 DNS 分流策略"
 // in the language the app shows.
 func OverrideDnsPolicy() string {
 	return i18n.Say(func(l string) string { return In(l).OverrideDnsPolicy() })
 }
 
-// OverrideDnsPolicy says "覆盖 DNS 策略"
+// OverrideDnsPolicy says "自定义 DNS 分流策略"
 // in the language of msgs.
 func (msgs Messages) OverrideDnsPolicy() string {
 	return Catalog.Format(msgs.locale, "overrideDnsPolicy", nil)
@@ -4488,16 +4524,16 @@ func (msgs Messages) ProxyNodes() string {
 	return Catalog.Format(msgs.locale, "proxyNodes", nil)
 }
 
-// ProxyServerResolution says "代理服务器域名解析"
+// ProxyDomainResolvers says "代理域名解析服务器"
 // in the language the app shows.
-func ProxyServerResolution() string {
-	return i18n.Say(func(l string) string { return In(l).ProxyServerResolution() })
+func ProxyDomainResolvers() string {
+	return i18n.Say(func(l string) string { return In(l).ProxyDomainResolvers() })
 }
 
-// ProxyServerResolution says "代理服务器域名解析"
+// ProxyDomainResolvers says "代理域名解析服务器"
 // in the language of msgs.
-func (msgs Messages) ProxyServerResolution() string {
-	return Catalog.Format(msgs.locale, "proxyServerResolution", nil)
+func (msgs Messages) ProxyDomainResolvers() string {
+	return Catalog.Format(msgs.locale, "proxyDomainResolvers", nil)
 }
 
 // QrCode says "二维码"

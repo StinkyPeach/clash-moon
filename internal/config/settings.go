@@ -180,9 +180,9 @@ func Validate(page string, f Fields) (string, string) {
 		for _, key := range []string{"policies", "entries"} {
 			if (key == "policies" && f.On("policy")) || (key == "entries" && f.On("hosts")) {
 				for _, s := range f.List(key) {
-					a, b, ok := strings.Cut(s, "=")
-					if !ok || strings.TrimSpace(a) == "" || strings.TrimSpace(b) == "" {
-						return key, "请填写域名 = 地址"
+					name, address := SplitMapping(s)
+					if name == "" || address == "" {
+						return key, "请同时填写域名和地址"
 					}
 				}
 			}

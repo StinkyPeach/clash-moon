@@ -134,6 +134,15 @@ func (a *State) ListEdit(k, label, hint string) {
 	f := a.Forms[a.Page]
 	rows := f.List(k)
 	key := a.Page + "." + k
+	var keyLabel, valueLabel, keyHint string
+	switch k {
+	case "policies":
+		keyLabel, valueLabel, keyHint = tr.DomainOrRule(), tr.DnsResolver(), "+.example.com"
+	case "entries":
+		keyLabel, valueLabel, keyHint = tr.Domain(), tr.Address(), "example.com"
+	}
+	mapping := keyLabel != ""
+	stacked := func() bool { return a.width.Get() < 470 }
 	ui.Column().Key(k).Style(s.Gap(7), s.Padding(12, 0, 12, 0), s.BorderWidth(1), s.BorderWidth(1, 0, 0, 0), s.BorderColor(widgets.Line)).Children(func() {
 		widgets.Row(10).Children(func() {
 			widgets.Text(label, 14, widgets.Ink).Style(s.FontWeight(550))
@@ -141,6 +150,15 @@ func (a *State) ListEdit(k, label, hint string) {
 				widgets.Meta(map[string]string{"bootstrap": "default-nameserver", "proxy": "proxy-server-nameserver", "servers": "nameserver", "direct": "direct-nameserver"}[k])
 			}
 		})
+		if mapping {
+			ui.Show(func() bool { return !stacked() }, func() {
+				widgets.Row(8).Children(func() {
+					widgets.Flex(widgets.Meta(keyLabel))
+					widgets.Flex(widgets.Meta(valueLabel)).Style(s.Grow(1.5))
+					ui.Box().Style(s.Width(30))
+				})
+			})
+		}
 
 		for i := 0; i <= len(rows); i++ {
 			isNew := i == len(rows)
@@ -161,7 +179,39 @@ func (a *State) ListEdit(k, label, hint string) {
 			}
 
 			widgets.Row(8).Children(func() {
-				if k == "users" {
+				switch {
+				case mapping:
+					name, address := config.SplitMapping(v)
+					commit := func() {
+						domain, target := strings.TrimSpace(name), strings.TrimSpace(address)
+						if isNew && domain == "" && target == "" {
+							put("")
+							return
+						}
+						put(domain + "=" + target)
+					}
+					field := func(value *string, title, placeholder string, grow float32) {
+						col := ui.Column().Style(s.Grow(grow), s.MinWidth(0), s.Gap(4))
+						col.Style(s.Basis(func() s.Length {
+							if stacked() {
+								return s.Fill
+							}
+							return 0
+						})).Children(func() {
+							ui.Show(stacked, func() { widgets.Meta(title) })
+							e := widgets.BaseInput(value, widgets.Field{Variant: widgets.Filled, Placeholder: placeholder}).
+								Label(fmt.Sprintf("%s %d %s", label, i+1, title)).Style(s.FontSize(13), s.Height(32))
+							e.OnChange(commit)
+							if *value == "" && v != "" {
+								a.Mark(e, k)
+							}
+						})
+					}
+					widgets.Flex(ui.Row()).Style(s.Wrap(true), s.Gap(8)).Children(func() {
+						field(&name, keyLabel, keyHint, 1)
+						field(&address, valueLabel, hint, 1.5)
+					})
+				case k == "users":
 					user, password, _ := strings.Cut(v, ":")
 					commit := func() {
 						if user == "" && password == "" {
@@ -174,7 +224,7 @@ func (a *State) ListEdit(k, label, hint string) {
 					widgets.Flex(ui.Column()).Children(func() {
 						widgets.Password(&password, widgets.Field{Placeholder: tr.Password()}, tr.ShowPassword(), tr.HidePassword()).OnChange(commit)
 					})
-				} else {
+				default:
 					widgets.Flex(ui.Column()).Children(func() {
 						e := widgets.BaseInput(&v, widgets.Field{Variant: widgets.Filled, Placeholder: widgets.OptionLabel(c.Locale(), hint)}).Label(fmt.Sprintf("%s %d", widgets.OptionLabel(c.Locale(), label), i+1)).Style(s.FontSize(13), s.Height(32))
 						e.OnChange(func() { put(v) })
@@ -189,12 +239,22 @@ func (a *State) ListEdit(k, label, hint string) {
 						if v == "" {
 							return
 						}
+						if mapping {
+							name, address := config.SplitMapping(v)
+							if name == "" || address == "" {
+								a.ErrKey, a.ErrMsg, a.WantFocus = k, "请同时填写域名和地址", true
+								return
+							}
+						}
 						if slices.Contains(f.List(k), v) {
 							a.Notify("此项已存在")
 							return
 						}
 						f.Put(k, append(f.List(k), v))
 						delete(a.Extra, key)
+						if a.ErrKey == k {
+							a.ErrKey, a.ErrMsg = "", ""
+						}
 					}).Style(s.Background(widgets.Mint))
 				} else {
 					widgets.Tool("trash", tr.RemoveItem(widgets.OptionLabel(c.Locale(), label)), func() { f.Put(k, slices.Delete(f.List(k), i, i+1)) }).Style(s.Background(widgets.Soft))

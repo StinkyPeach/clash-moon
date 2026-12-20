@@ -27,21 +27,22 @@ func (a *State) renderDNS() {
 		}
 		a.Check("ipv6", "IPv6")
 		a.Check("respect", tr.RespectRules())
-	})
-	a.Block("", func() {
-		a.ListEdit("bootstrap", tr.DnsServerResolution(), "223.5.5.5")
-		a.ListEdit("proxy", tr.ProxyServerResolution(), "tls://dns.alidns.com")
-		a.ListEdit("servers", tr.DefaultResolvers(), "https://doh.pub/dns-query")
-		a.ListEdit("direct", tr.DirectResolvers(), "tls://dns.alidns.com")
 		a.Check("policy", tr.OverrideDnsPolicy())
 		if f.On("policy") {
-			a.ListEdit("policies", tr.DnsPolicy(), "+.example.com = https://doh.pub/dns-query")
+			a.ListEdit("policies", tr.DnsPolicy(), "https://doh.pub/dns-query")
 		}
 		a.Check("systemHosts", tr.UseSystemHosts())
 		a.Check("hosts", tr.CustomHosts())
 		if f.On("hosts") {
-			a.ListEdit("entries", tr.HostMappings(), "example.com = 127.0.0.1")
+			a.ListEdit("entries", tr.HostMappings(), "127.0.0.1")
 		}
+
+	})
+	a.Block("", func() {
+		a.ListEdit("bootstrap", tr.DnsDomainResolvers(), "223.5.5.5")
+		a.ListEdit("proxy", tr.ProxyDomainResolvers(), "tls://dns.alidns.com")
+		a.ListEdit("servers", tr.DefaultResolvers(), "https://doh.pub/dns-query")
+		a.ListEdit("direct", tr.DirectResolvers(), "tls://dns.alidns.com")
 		a.ListEdit("fallback", tr.FallbackServers(), "https://dns.alidns.com/dns-query")
 	})
 	a.Block("", func() {

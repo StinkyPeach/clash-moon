@@ -169,7 +169,7 @@ var statusLabels = map[string]func(locales.Messages) string{
 	"请同时填写用户名和密码":                                      locales.Messages.EnterBothUsernameAndPassword,
 	"请填写两位国家代码":                                        locales.Messages.EnterATwoLetterCountryCode,
 	"请填写地址和端口，例如 any:53":                               locales.Messages.EnterAnAddressAndPortEGAny53,
-	"请填写域名 = 地址":                                       locales.Messages.EnterADomainAddressPair,
+	"请同时填写域名和地址":                                       locales.Messages.EnterADomainAddressPair,
 	"请填写有效的 IP 网段和前缀长度":                                locales.Messages.EnterAValidSubnetAndPrefixLength,
 	"请填写有效的保留天数":                                       locales.Messages.EnterAValidRetentionPeriod,
 	"请填写有效的响应范围":                                       locales.Messages.EnterAValidResponseRange,
