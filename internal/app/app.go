@@ -25,7 +25,11 @@ func Run(manifest []byte) {
 		if err != nil {
 			log.Fatal(err)
 		}
-		root = filepath.Join(dir, "clash-moon")
+		name := "clash-moon"
+		if mygo.IsDev() {
+			name += " Dev"
+		}
+		root = filepath.Join(dir, name)
 	}
 	exe, _ := os.Executable()
 	bin := os.Getenv("CLASH_MOON_KERNEL")
