@@ -19,6 +19,7 @@ func (*Proxy) Apply(opts ProxyOptions) error {
 }
 func (*Proxy) Matches() bool                           { return false }
 func PrepareTUN(string, string) (*PreparedCore, error) { return nil, TunPermission() }
+func ServeTUN(string) error                            { return errors.ErrUnsupported }
 
 func TunPermission() error {
 	if os.Geteuid() != 0 {

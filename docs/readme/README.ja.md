@@ -51,10 +51,6 @@
 - [x] Linux x64 (`amd64` / `x86_64`) · ARM64 (`arm64` / `aarch64`)
 - [ ] macOS
 
-Linux では GTK 4.14 以降が必要です。一般ユーザーとして起動してください。GNOME では GSettings 経由で手動プロキシと PAC を設定できます。TUN には `/dev/net/tun`、Polkit（`pkexec`）、`setpriv` が必要です。同梱のコアにのみネットワーク管理権限を付与し、システムの DNS 設定は変更しません。ログイン時の自動起動は現在 Windows のみ対応しています。
-
-Linux ではデスクトップ標準のトレイメニューを使用します。Ubuntu AppIndicators が有効な GNOME では、トレイアイコンをクリックまたは右クリックするとメニューが開き、ダブルクリックするとメインウィンドウが表示されます。ほかのデスクトップ環境ではパネルによって操作が異なります。
-
 ## ダウンロードとインストール
 
 [リリースページ](https://github.com/StinkyPeach/clash-moon/releases/latest)から CPU に合ったパッケージを選んでください。すべてのパッケージに Mihomo が付属します。

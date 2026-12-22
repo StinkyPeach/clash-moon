@@ -75,6 +75,7 @@ func BindProcess(pid int) (func(), error) {
 }
 
 func PrepareTUN(string, string) (*PreparedCore, error) { return nil, TunPermission() }
+func ServeTUN(string) error                            { return errors.ErrUnsupported }
 
 func TunPermission() error {
 	if !windows.GetCurrentProcessToken().IsElevated() {

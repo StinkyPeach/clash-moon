@@ -27,6 +27,7 @@ type Engine struct {
 	saved                config.Workspace
 	os                   platform.Proxy
 	run                  *Process
+	tun                  *platform.PreparedCore
 	state                config.Status
 	pipe                 chan config.Entry
 	last, lastNodes      time.Time
@@ -51,17 +52,14 @@ func (e *Engine) commit(next config.Workspace, kind, replacedID string) error {
 		return errors.New("正在退出")
 	}
 	old := e.saved
-	var pending *platform.PreparedCore
+	defer e.releaseUnusedTUN()
 	if next.Enabled[config.TUN] && (!old.Enabled[config.TUN] || kind == config.Kernel) {
 		if next.Forms[config.TUN]["stack"] == "Mips" {
 			return errors.New("此 Mihomo 版本不支持 Mips 堆栈，请选择 Mixed、gVisor 或 System")
 		}
-		var err error
-		pending, err = platform.PrepareTUN(e.exe, e.work)
-		if err != nil {
+		if err := e.prepareCore(next); err != nil {
 			return err
 		}
-		defer pending.Discard()
 	}
 	// On Linux network capabilities belong to the core process. Replacing
 	// it on both transitions also drops all extra privileges on disable.
@@ -103,11 +101,6 @@ func (e *Engine) commit(next config.Workspace, kind, replacedID string) error {
 				return err
 			}
 			e.stop()
-			if pending != nil && w.Enabled[config.TUN] {
-				prepared := pending
-				pending = nil
-				return e.bootPrepared(w, prepared)
-			}
 			return e.boot(w)
 		default:
 			if e.run == nil {

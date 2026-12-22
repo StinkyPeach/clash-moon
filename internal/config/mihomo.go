@@ -149,8 +149,8 @@ func Configuration(w Workspace, addr, secret string) (Doc, error) {
 		}
 		tun := Doc{"enable": true, "device": f["name"], "stack": strings.ToLower(f["stack"]), "mtu": f.Int("mtu"), "auto-route": f.On("autoRoute"), "auto-detect-interface": f.On("autoInterface"), "strict-route": f.On("strict"), "dns-hijack": Split(f["dns"]), "route-exclude-address": Split(f["exclude"])}
 		if runtime.GOOS == "linux" {
-			// Keep in-tunnel DNS interception. Let the desktop manage its
-			// resolver instead of requesting separate Polkit grants via resolvectl.
+			// The authorized session configures resolved on this link only.
+			// Mihomo's own resolvectl calls would request additional grants.
 			tun["dns-mode"] = "disabled"
 		}
 		cfg["tun"] = tun
@@ -185,6 +185,20 @@ func Configuration(w Workspace, addr, secret string) (Doc, error) {
 	} else if d, ok := cfg["dns"].(Doc); ok {
 		delete(d, "listen")
 	}
+	if runtime.GOOS == "linux" && w.Enabled[TUN] && RouteTUNDNS(w.Forms[TUN]) {
+		// Supply working defaults for subscriptions without a DNS section.
+		// Keep existing resolvers, split DNS policy and enhanced mode.
+		d, _ := cfg["dns"].(Doc)
+		if d == nil {
+			d = Doc{"enhanced-mode": "fake-ip"}
+			cfg["dns"] = d
+		}
+		d["enable"] = true
+		servers, list := d["nameserver"].([]any)
+		if d["nameserver"] == nil || (list && len(servers) == 0) {
+			d["nameserver"] = Defaults().Forms[DNS].List("servers")
+		}
+	}
 	if w.Enabled[Sniff] {
 		f := w.Forms[Sniff]
 		ports := Doc{}
@@ -196,6 +210,11 @@ func Configuration(w Workspace, addr, secret string) (Doc, error) {
 		cfg["sniffer"] = Doc{"enable": true, "override-destination": f.On("replace"), "force-dns-mapping": f.On("mapped"), "parse-pure-ip": f.On("unmapped"), "sniff": ports, "skip-domain": f.List("skip"), "force-domain": f.List("force"), "skip-src-address": f.List("skipSource"), "skip-dst-address": f.List("skipDest")}
 	}
 	return cfg, nil
+}
+
+// RouteTUNDNS respects manual routing and custom DNS interception rules.
+func RouteTUNDNS(f Fields) bool {
+	return f.On("autoRoute") && slices.Contains(Split(f["dns"]), "any:53")
 }
 
 // SplitMapping keeps any additional '=' characters in the resolver URL.

@@ -7,7 +7,6 @@ import (
 	"errors"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 )
 
@@ -46,22 +45,15 @@ func AtomicWrite(path string, data []byte) error {
 
 var ErrAdminCanceled = errors.New("已取消管理员授权，虚拟网卡未开启")
 
-// A Linux TUN core waits for its configuration on stdin. Keep the old
-// instance serving requests until authorization has actually succeeded.
-type PreparedCore struct {
-	Cmd    *exec.Cmd
-	Input  io.WriteCloser
-	Output io.ReadCloser
-}
+const TUNSessionFlag = "--tun-session"
 
-func (p *PreparedCore) Discard() {
-	if p == nil || p.Cmd == nil {
-		return
-	}
-	_ = p.Cmd.Process.Kill()
-	p.Input.Close()
-	p.Output.Close()
-	_ = p.Cmd.Wait()
+// A Linux authorization session owns at most one core. Its control channel
+// lives only while TUN is enabled, including across core restarts.
+type PreparedCore struct {
+	Start   func([]byte) (io.ReadCloser, error)
+	Stop    func()
+	SyncDNS func(bool) error
+	Close   func()
 }
 
 type ProxyOptions struct {

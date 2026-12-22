@@ -1,6 +1,7 @@
 {
   "@@locale": "en",
   "linuxProxySession": "Cannot access GNOME proxy settings. Check your desktop session and GSettings.",
+  "linuxTunDns": "Could not route DNS through TUN. Check systemd-resolved.",
   "linuxTunDevice": "Cannot access /dev/net/tun. Check your TUN device.",
   "linuxTunAuthorization": "TUN authorization failed. Check Polkit and setpriv.",
   "linuxTunCore": "Cannot verify the bundled Mihomo executable. Reinstall before enabling TUN.",

@@ -22,7 +22,7 @@ import (
 
 type Process struct {
 	Addr, Secret string
-	Cmd          *exec.Cmd
+	Cmd          *exec.Cmd // nil when the Linux TUN session owns the child
 	Release      func()
 	Done         chan struct{}
 }
@@ -77,6 +77,11 @@ func (p *Process) Set(method, path string, in any) error {
 
 func (p *Process) Stop() {
 	if p == nil {
+		return
+	}
+	if p.Cmd == nil {
+		p.Release()
+		<-p.Done
 		return
 	}
 	if runtime.GOOS == "linux" && p.Cmd.Process.Signal(syscall.SIGTERM) == nil {

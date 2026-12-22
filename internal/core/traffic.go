@@ -130,6 +130,7 @@ func (e *Engine) poll(nodeInterval time.Duration, evaluateRules bool) (config.Wo
 			if e.retry <= 2 {
 				_ = e.boot(e.saved)
 			}
+			e.releaseUnusedTUN()
 		default:
 			if err := e.sample(time.Now(), nodeInterval); err != nil {
 				e.state.Fault = "内核未响应，请重试"

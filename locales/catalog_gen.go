@@ -48,6 +48,18 @@ func (msgs Messages) LinuxProxySession() string {
 	return Catalog.Format(msgs.locale, "linuxProxySession", nil)
 }
 
+// LinuxTunDns says "虚拟网卡 DNS 接管失败，请检查 systemd-resolved"
+// in the language the app shows.
+func LinuxTunDns() string {
+	return Catalog.Say("linuxTunDns", nil)
+}
+
+// LinuxTunDns says "虚拟网卡 DNS 接管失败，请检查 systemd-resolved"
+// in the language of msgs.
+func (msgs Messages) LinuxTunDns() string {
+	return Catalog.Format(msgs.locale, "linuxTunDns", nil)
+}
+
 // LinuxTunDevice says "无法访问 /dev/net/tun，请检查 TUN 设备"
 // in the language the app shows.
 func LinuxTunDevice() string {

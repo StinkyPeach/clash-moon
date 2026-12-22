@@ -1,6 +1,7 @@
 {
   "@@locale": "zh-Hant",
   "linuxProxySession": "無法讀寫 GNOME 系統代理，請檢查桌面工作階段和 GSettings",
+  "linuxTunDns": "虛擬網卡 DNS 接管失敗，請檢查 systemd-resolved",
   "linuxTunDevice": "無法存取 /dev/net/tun，請檢查 TUN 裝置",
   "linuxTunAuthorization": "虛擬網卡授權失敗，請檢查 Polkit 和 setpriv",
   "linuxTunCore": "無法驗證隨附的 Mihomo 核心，請重新安裝後再啟用虛擬網卡",

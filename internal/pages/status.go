@@ -86,6 +86,7 @@ func statusMessage(s string) string {
 
 var statusLabels = map[string]func(locales.Messages) string{
 	"无法读写 GNOME 系统代理，请检查桌面会话和 GSettings": locales.Messages.LinuxProxySession,
+	"虚拟网卡 DNS 接管失败，请检查 systemd-resolved": locales.Messages.LinuxTunDns,
 	"无法访问 /dev/net/tun，请检查 TUN 设备":       locales.Messages.LinuxTunDevice,
 	"虚拟网卡授权失败，请检查 Polkit 和 setpriv":      locales.Messages.LinuxTunAuthorization,
 	"无法验证随包 Mihomo 内核，请重新安装后再开启虚拟网卡":     locales.Messages.LinuxTunCore,

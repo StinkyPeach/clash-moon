@@ -51,10 +51,6 @@
 - [x] Linux x64 (`amd64` / `x86_64`) · ARM64 (`arm64` / `aarch64`)
 - [ ] macOS
 
-Linux 需要 GTK 4.14 或更新版本，請以一般桌面使用者身分啟動。GNOME 透過 GSettings 支援手動代理與 PAC。TUN 需要 `/dev/net/tun`、Polkit（`pkexec`）和 `setpriv`，僅為隨附的核心申請網路管理權限，保留系統 DNS 設定。開機啟動目前僅支援 Windows。
-
-Linux 使用系統原生系統匣選單。在啟用 Ubuntu AppIndicators 的 GNOME 桌面上，按一下系統匣圖示或按滑鼠右鍵開啟選單，按兩下顯示主視窗。其他桌面環境的點按行為取決於面板設定。
-
 ## 下載與安裝
 
 在[發行頁面](https://github.com/StinkyPeach/clash-moon/releases/latest)選擇符合處理器架構的版本。所有發行套件皆內建 Mihomo。

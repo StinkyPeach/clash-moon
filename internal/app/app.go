@@ -20,12 +20,23 @@ import (
 )
 
 func Run(manifest []byte) {
-	if runtime.GOOS == "linux" && len(os.Args) > 1 && os.Args[1] == packageInstallFlag {
+	if runtime.GOOS == "linux" && len(os.Args) > 1 {
 		// No GUI, workspace, single-instance lock or proxy in the Polkit process.
-		if err := installSystemPackage(manifest, os.Args[2:]); err != nil {
-			log.Fatal(err)
+		switch os.Args[1] {
+		case platform.TUNSessionFlag:
+			if len(os.Args) != 3 {
+				log.Fatal("invalid TUN session arguments")
+			}
+			if err := platform.ServeTUN(os.Args[2]); err != nil {
+				log.Fatal(err)
+			}
+			return
+		case packageInstallFlag:
+			if err := installSystemPackage(manifest, os.Args[2:]); err != nil {
+				log.Fatal(err)
+			}
+			return
 		}
-		return
 	}
 	root := os.Getenv("CLASH_MOON_HOME")
 	if root == "" {

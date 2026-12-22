@@ -51,10 +51,6 @@
 - [x] Linux x64 (`amd64` / `x86_64`) · ARM64 (`arm64` / `aarch64`)
 - [ ] macOS
 
-Linux requires GTK 4.14 or later. Run Clash Moon as your desktop user. GNOME supports manual and PAC proxies via GSettings. TUN uses `/dev/net/tun`, Polkit (`pkexec`) and `setpriv`. Only the bundled core requests network privileges. TUN leaves the system resolver unchanged. Launch at login is currently available on Windows only.
-
-Linux uses the desktop’s native tray menu. On Ubuntu with GNOME and Ubuntu AppIndicators, click or right-click the tray icon to open the menu, or double-click to show the main window. Other desktop panels may handle clicks differently.
-
 ## Download and installation
 
 Download the [release](https://github.com/StinkyPeach/clash-moon/releases/latest) for your CPU. All packages include Mihomo.
