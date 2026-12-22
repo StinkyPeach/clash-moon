@@ -74,6 +74,8 @@ func BindProcess(pid int) (func(), error) {
 	return cleanup, nil
 }
 
+func PrepareTUN(string, string) (*PreparedCore, error) { return nil, TunPermission() }
+
 func TunPermission() error {
 	if !windows.GetCurrentProcessToken().IsElevated() {
 		return ErrTUNRequiresAdmin

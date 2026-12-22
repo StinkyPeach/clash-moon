@@ -36,6 +36,54 @@ type Messages struct{ locale string }
 // source language.
 func In(locale string) Messages { return Messages{locale} }
 
+// LinuxProxySession says "无法读写 GNOME 系统代理，请检查桌面会话和 GSettings"
+// in the language the app shows.
+func LinuxProxySession() string {
+	return Catalog.Say("linuxProxySession", nil)
+}
+
+// LinuxProxySession says "无法读写 GNOME 系统代理，请检查桌面会话和 GSettings"
+// in the language of msgs.
+func (msgs Messages) LinuxProxySession() string {
+	return Catalog.Format(msgs.locale, "linuxProxySession", nil)
+}
+
+// LinuxTunDevice says "无法访问 /dev/net/tun，请检查 TUN 设备"
+// in the language the app shows.
+func LinuxTunDevice() string {
+	return Catalog.Say("linuxTunDevice", nil)
+}
+
+// LinuxTunDevice says "无法访问 /dev/net/tun，请检查 TUN 设备"
+// in the language of msgs.
+func (msgs Messages) LinuxTunDevice() string {
+	return Catalog.Format(msgs.locale, "linuxTunDevice", nil)
+}
+
+// LinuxTunAuthorization says "虚拟网卡授权失败，请检查 Polkit 和 setpriv"
+// in the language the app shows.
+func LinuxTunAuthorization() string {
+	return Catalog.Say("linuxTunAuthorization", nil)
+}
+
+// LinuxTunAuthorization says "虚拟网卡授权失败，请检查 Polkit 和 setpriv"
+// in the language of msgs.
+func (msgs Messages) LinuxTunAuthorization() string {
+	return Catalog.Format(msgs.locale, "linuxTunAuthorization", nil)
+}
+
+// LinuxTunCore says "无法验证随包 Mihomo 内核，请重新安装后再开启虚拟网卡"
+// in the language the app shows.
+func LinuxTunCore() string {
+	return Catalog.Say("linuxTunCore", nil)
+}
+
+// LinuxTunCore says "无法验证随包 Mihomo 内核，请重新安装后再开启虚拟网卡"
+// in the language of msgs.
+func (msgs Messages) LinuxTunCore() string {
+	return Catalog.Format(msgs.locale, "linuxTunCore", nil)
+}
+
 // TrayQuit says "退出"
 // in the language the app shows.
 func TrayQuit() string {
@@ -46,6 +94,30 @@ func TrayQuit() string {
 // in the language of msgs.
 func (msgs Messages) TrayQuit() string {
 	return Catalog.Format(msgs.locale, "trayQuit", nil)
+}
+
+// TrayProxyMode says "代理模式（{mode}）"
+// in the language the app shows.
+func TrayProxyMode(mode string) string {
+	return Catalog.Say("trayProxyMode", map[string]any{"mode": mode})
+}
+
+// TrayProxyMode says "代理模式（{mode}）"
+// in the language of msgs.
+func (msgs Messages) TrayProxyMode(mode string) string {
+	return Catalog.Format(msgs.locale, "trayProxyMode", map[string]any{"mode": mode})
+}
+
+// TrayImportProfile says "导入订阅…"
+// in the language the app shows.
+func TrayImportProfile() string {
+	return Catalog.Say("trayImportProfile", nil)
+}
+
+// TrayImportProfile says "导入订阅…"
+// in the language of msgs.
+func (msgs Messages) TrayImportProfile() string {
+	return Catalog.Format(msgs.locale, "trayImportProfile", nil)
 }
 
 // TrayNodes says "节点选择"

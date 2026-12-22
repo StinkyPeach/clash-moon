@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -146,7 +147,13 @@ func Configuration(w Workspace, addr, secret string) (Doc, error) {
 		if f["stack"] == "Mips" {
 			return nil, errors.New("此 Mihomo 版本不支持 Mips 堆栈，请选择 Mixed、gVisor 或 System")
 		}
-		cfg["tun"] = Doc{"enable": true, "device": f["name"], "stack": strings.ToLower(f["stack"]), "mtu": f.Int("mtu"), "auto-route": f.On("autoRoute"), "auto-detect-interface": f.On("autoInterface"), "strict-route": f.On("strict"), "dns-hijack": Split(f["dns"]), "route-exclude-address": Split(f["exclude"])}
+		tun := Doc{"enable": true, "device": f["name"], "stack": strings.ToLower(f["stack"]), "mtu": f.Int("mtu"), "auto-route": f.On("autoRoute"), "auto-detect-interface": f.On("autoInterface"), "strict-route": f.On("strict"), "dns-hijack": Split(f["dns"]), "route-exclude-address": Split(f["exclude"])}
+		if runtime.GOOS == "linux" {
+			// Keep in-tunnel DNS interception. Let the desktop manage its
+			// resolver instead of requesting separate Polkit grants via resolvectl.
+			tun["dns-mode"] = "disabled"
+		}
+		cfg["tun"] = tun
 	}
 	if w.Enabled[DNS] {
 		f := w.Forms[DNS]

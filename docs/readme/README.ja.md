@@ -13,7 +13,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/Windows-x64-10785F?labelColor=253D38" alt="Windows x64" /></a>
+  <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/Windows-x64%20%7C%20ARM64-10785F?labelColor=253D38" alt="Windows x64 / ARM64" /></a>
+  <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/Linux-x64%20%7C%20ARM64-10785F?labelColor=253D38" alt="Linux x64 / ARM64" /></a>
   <a href="https://github.com/egoist/mygo"><img src="https://img.shields.io/badge/Go-MyGo-10785F?labelColor=253D38" alt="Go · MyGo" /></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-10785F?labelColor=253D38" alt="GPL-3.0" /></a>
 </p>
@@ -46,20 +47,26 @@
 
 ## 対応環境
 
-- [x] Windows x64
-- [ ] Linux
+- [x] Windows x64 (`amd64`) · ARM64 (`arm64`)
+- [x] Linux x64 (`amd64` / `x86_64`) · ARM64 (`arm64` / `aarch64`)
 - [ ] macOS
+
+Linux では GTK 4.14 以降が必要です。一般ユーザーとして起動してください。GNOME では GSettings 経由で手動プロキシと PAC を設定できます。TUN には `/dev/net/tun`、Polkit（`pkexec`）、`setpriv` が必要です。同梱のコアにのみネットワーク管理権限を付与し、システムの DNS 設定は変更しません。ログイン時の自動起動は現在 Windows のみ対応しています。
+
+Linux ではデスクトップ標準のトレイメニューを使用します。Ubuntu AppIndicators が有効な GNOME では、トレイアイコンをクリックまたは右クリックするとメニューが開き、ダブルクリックするとメインウィンドウが表示されます。ほかのデスクトップ環境ではパネルによって操作が異なります。
 
 ## ダウンロードとインストール
 
-[Windows x64 最新版](https://github.com/StinkyPeach/clash-moon/releases/latest) には、インストーラー版とポータブル版があります。どちらも Mihomo を同梱しています。
+[リリースページ](https://github.com/StinkyPeach/clash-moon/releases/latest)から CPU に合ったパッケージを選んでください。すべてのパッケージに Mihomo が付属します。
 
-| 種類 | ファイル名 | インストール方法 |
+| 環境 | パッケージ | インストール方法 |
 | --- | --- | --- |
-| **インストーラー版** | `clash-moon-setup-*-amd64.exe` | セットアップウィザードを実行 |
-| **ポータブル版** | `clash-moon-*-windows-amd64-portable.zip` | すべてのファイルを展開してから `clash-moon.exe` を実行 |
+| Windows | インストーラー版 · `clash-moon-setup-<version>-<arch>.exe` | セットアップウィザードを実行します。 |
+| Windows | ポータブル版 · `clash-moon-<version>-windows-<arch>-portable.zip` | 展開して `clash-moon.exe` を実行します。 |
+| Linux | `.deb` · `.rpm` | システムのパッケージマネージャーでインストール・更新します。 |
+| Linux | `clash-moon-<version>-linux-<arch>.tar.gz` | 書き込み可能なディレクトリに展開して `./clash-moon` を実行します。 |
 
-どちらの版もアプリ内での更新確認、バックグラウンドでのダウンロード、署名検証に対応しています。更新の適用と再起動の前に確認画面が表示されます。
+Windows の両パッケージと Linux のアーカイブ版は、署名検証付きのアプリ内更新に対応しています。
 
 ## 謝辞
 

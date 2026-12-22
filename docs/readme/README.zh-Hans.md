@@ -13,7 +13,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/Windows-x64-10785F?labelColor=253D38" alt="Windows x64" /></a>
+  <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/Windows-x64%20%7C%20ARM64-10785F?labelColor=253D38" alt="Windows x64 / ARM64" /></a>
+  <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/Linux-x64%20%7C%20ARM64-10785F?labelColor=253D38" alt="Linux x64 / ARM64" /></a>
   <a href="https://github.com/egoist/mygo"><img src="https://img.shields.io/badge/Go-MyGo-10785F?labelColor=253D38" alt="Go · MyGo" /></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-10785F?labelColor=253D38" alt="GPL-3.0" /></a>
 </p>
@@ -46,20 +47,26 @@
 
 ## 平台支持
 
-- [x] Windows x64
-- [ ] Linux
+- [x] Windows x64 (`amd64`) · ARM64 (`arm64`)
+- [x] Linux x64 (`amd64` / `x86_64`) · ARM64 (`arm64` / `aarch64`)
 - [ ] macOS
+
+Linux 需要 GTK 4.14 或更高版本，请以普通桌面用户启动。GNOME 通过 GSettings 支持手动代理和 PAC。TUN 需要 `/dev/net/tun`、Polkit（`pkexec`）和 `setpriv`，仅为随包内核申请网络管理权限，保留系统 DNS 设置。开机启动目前仅支持 Windows。
+
+Linux 使用系统原生托盘菜单。在启用 Ubuntu AppIndicators 的 GNOME 桌面上，单击或右击托盘图标打开菜单，双击显示主窗口。其他桌面环境的点击行为由面板决定。
 
 ## 下载与安装
 
-[Windows x64 最新版](https://github.com/StinkyPeach/clash-moon/releases/latest) 内置 Mihomo，提供两种发行包。
+在[发布页](https://github.com/StinkyPeach/clash-moon/releases/latest)选择与处理器架构匹配的版本。所有发行包均内置 Mihomo。
 
-| 版本 | 文件名 | 安装方式 |
+| 平台 | 发行包 | 安装方式 |
 | --- | --- | --- |
-| **安装版** | `clash-moon-setup-*-amd64.exe` | 运行安装向导 |
-| **便携版** | `clash-moon-*-windows-amd64-portable.zip` | 完整解压后运行 `clash-moon.exe` |
+| Windows | 安装版 · `clash-moon-setup-<version>-<arch>.exe` | 运行安装向导。 |
+| Windows | 便携版 · `clash-moon-<version>-windows-<arch>-portable.zip` | 完整解压后运行 `clash-moon.exe`。 |
+| Linux | `.deb` · `.rpm` | 使用系统包管理器安装和更新。 |
+| Linux | `clash-moon-<version>-linux-<arch>.tar.gz` | 解压到可写目录，运行 `./clash-moon`。 |
 
-两种版本均支持应用内检查更新、后台下载与签名验证。安装更新前需确认重启。
+Windows 两种发行包及 Linux 压缩包支持应用内更新和签名验证。
 
 ## 致谢
 

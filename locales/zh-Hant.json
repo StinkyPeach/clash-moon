@@ -1,6 +1,12 @@
 {
   "@@locale": "zh-Hant",
+  "linuxProxySession": "無法讀寫 GNOME 系統代理，請檢查桌面工作階段和 GSettings",
+  "linuxTunDevice": "無法存取 /dev/net/tun，請檢查 TUN 裝置",
+  "linuxTunAuthorization": "虛擬網卡授權失敗，請檢查 Polkit 和 setpriv",
+  "linuxTunCore": "無法驗證隨附的 Mihomo 核心，請重新安裝後再啟用虛擬網卡",
   "trayQuit": "退出",
+  "trayProxyMode": "代理模式（{mode}）",
+  "trayImportProfile": "匯入訂閱…",
   "trayNodes": "節點選擇",
   "trayTest": "測速",
   "trayManageGroups": "管理代理群組",

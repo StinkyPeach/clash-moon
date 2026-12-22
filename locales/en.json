@@ -1,6 +1,12 @@
 {
   "@@locale": "en",
+  "linuxProxySession": "Cannot access GNOME proxy settings. Check your desktop session and GSettings.",
+  "linuxTunDevice": "Cannot access /dev/net/tun. Check your TUN device.",
+  "linuxTunAuthorization": "TUN authorization failed. Check Polkit and setpriv.",
+  "linuxTunCore": "Cannot verify the bundled Mihomo executable. Reinstall before enabling TUN.",
   "trayQuit": "Quit Clash Moon",
+  "trayProxyMode": "Proxy mode ({mode})",
+  "trayImportProfile": "Import profile…",
   "trayNodes": "Select node",
   "trayTest": "Test",
   "trayManageGroups": "Manage proxy groups",

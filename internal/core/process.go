@@ -6,10 +6,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -70,12 +72,17 @@ func (e *Engine) Restart() error {
 	if e.closed {
 		return errors.New("应用已退出")
 	}
+	pending, permissionErr := e.prepareCore(e.saved)
+	defer pending.Discard()
+	if permissionErr != nil && e.run != nil {
+		return permissionErr
+	}
 	if err := e.os.Release(); err != nil {
 		return err
 	}
 	e.stop()
 	e.retry = 0
-	if permissionErr := platform.TunPermission(); e.saved.Enabled[config.TUN] && permissionErr != nil {
+	if permissionErr != nil {
 		w := e.saved.Copy()
 		w.Enabled[config.TUN] = false
 		if err := e.boot(w); err != nil {
@@ -88,7 +95,7 @@ func (e *Engine) Restart() error {
 		}
 		return permissionErr
 	}
-	return e.boot(e.saved)
+	return e.bootPrepared(e.saved, pending)
 }
 
 // Keep available ports intact and hold all candidates until the whole set is known.
@@ -135,7 +142,24 @@ func allocatePorts(k config.Fields) error {
 	return nil
 }
 
-func (e *Engine) boot(w config.Workspace) (err error) {
+func (e *Engine) prepareCore(w config.Workspace) (*platform.PreparedCore, error) {
+	if !w.Enabled[config.TUN] {
+		return nil, nil
+	}
+	return platform.PrepareTUN(e.exe, e.work)
+}
+
+func (e *Engine) boot(w config.Workspace) error {
+	pending, err := e.prepareCore(w)
+	if err != nil {
+		e.state.Fault = Scrub(err.Error())
+		return err
+	}
+	defer pending.Discard()
+	return e.bootPrepared(w, pending)
+}
+
+func (e *Engine) bootPrepared(w config.Workspace, pending *platform.PreparedCore) (err error) {
 	conflict := false
 	defer func() {
 		if err != nil {
@@ -145,11 +169,6 @@ func (e *Engine) boot(w config.Workspace) (err error) {
 			e.emit("ERROR", e.state.Fault)
 		}
 	}()
-	if w.Enabled[config.TUN] {
-		if err = platform.TunPermission(); err != nil {
-			return err
-		}
-	}
 	if _, err = os.Stat(e.exe); err != nil {
 		return errors.New("未找到 Mihomo，请检查随包内核")
 	}
@@ -184,15 +203,28 @@ func (e *Engine) boot(w config.Workspace) (err error) {
 			_ = os.Remove(file)
 		}
 	}()
-	cmd := exec.Command(e.exe, "-d", e.work, "-f", file)
-	platform.Hidden(cmd)
-	stream, err := cmd.StdoutPipe()
-	if err != nil {
-		return err
-	}
-	cmd.Stderr = cmd.Stdout
-	if err = cmd.Start(); err != nil {
-		return err
+	var cmd *exec.Cmd
+	var stream io.ReadCloser
+	if pending != nil {
+		if _, err = pending.Input.Write(b); err != nil {
+			return err
+		}
+		if err = pending.Input.Close(); err != nil {
+			return err
+		}
+		cmd, stream = pending.Cmd, pending.Output
+		pending.Cmd = nil // ownership passes to Process
+	} else {
+		cmd = exec.Command(e.exe, "-d", e.work, "-f", file)
+		platform.Hidden(cmd)
+		stream, err = cmd.StdoutPipe()
+		if err != nil {
+			return err
+		}
+		cmd.Stderr = cmd.Stdout
+		if err = cmd.Start(); err != nil {
+			return err
+		}
 	}
 	release, err := platform.BindProcess(cmd.Process.Pid)
 	if err != nil {
@@ -231,15 +263,19 @@ func (e *Engine) boot(w config.Workspace) (err error) {
 		default:
 		}
 		if p.Get("/version", &version) == nil && version.Version != "" {
-			break
+			// On Linux the controller may already reply while Mihomo is
+			// still creating the TUN interface and binding proxy ports.
+			if err = p.Verify(w); err == nil {
+				break
+			}
+			if runtime.GOOS != "linux" || time.Now().After(end) {
+				return err
+			}
 		}
 		if time.Now().After(end) {
 			return errors.New("内核未响应，请检查配置后重试")
 		}
 		time.Sleep(70 * time.Millisecond)
-	}
-	if err = p.Verify(w); err != nil {
-		return err
 	}
 	if err = p.Restore(w); err != nil {
 		return err

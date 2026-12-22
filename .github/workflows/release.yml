@@ -4,20 +4,28 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  windows:
-    runs-on: windows-latest
+  build:
+    name: Package ${{ matrix.os }}/${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows, linux]
+        arch: [amd64, arm64] # Go calls AArch64 arm64.
+    runs-on: ${{ matrix.os == 'windows' && 'windows-latest' || 'ubuntu-latest' }}
     defaults:
       run:
         shell: pwsh
     env:
       CGO_ENABLED: '0'
+      PLATFORM: ${{ matrix.os }}/${{ matrix.arch }}
+      TARGET: ${{ matrix.os }}-${{ matrix.arch }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -25,13 +33,20 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
-      - name: Validate stable version and repository
+      - name: Validate release version, tag and repository
         run: |
           $app = Get-Content mygo.json -Raw | ConvertFrom-Json
-          if ($env:GITHUB_REPOSITORY -ne $app.updates.github -or
-              $env:GITHUB_REF_NAME -cne "v$($app.version)" -or
-              $app.version -notmatch '^\d+\.\d+\.\d+$' -or
-              $app.updates.deltas -ne 0) { throw 'Check tag, repository and mygo.json' }
+          $number = '(?:0|[1-9][0-9]*)'
+          if ($app.version -cnotmatch "\A$number\.$number\.$number(?:-(?:alpha|beta|rc)\.$number)?\z") {
+            throw "Invalid mygo.json version '$($app.version)'. Expected X.Y.Z or X.Y.Z-{alpha,beta,rc}.N"
+          }
+          if ($env:GITHUB_REF_NAME -cne "v$($app.version)") {
+            throw "Tag '$env:GITHUB_REF_NAME' does not match mygo.json version 'v$($app.version)'"
+          }
+          if ($env:GITHUB_REPOSITORY -ne $app.updates.github) {
+            throw "Expected repository '$($app.updates.github)', got '$env:GITHUB_REPOSITORY'"
+          }
+          if ($app.updates.deltas -ne 0) { throw 'Set updates.deltas to 0 in mygo.json' }
           "VERSION=$($app.version)" >> $env:GITHUB_ENV
       - name: Check application and bundle verified Mihomo
         run: |
@@ -41,8 +56,9 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           go test ./...
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          go run ./cmd/bundle-core
+          go run ./cmd/bundle-core -platform $env:PLATFORM
       - name: Prepare NSIS
+        if: matrix.os == 'windows'
         run: |
           $nsis = "${env:ProgramFiles(x86)}\NSIS"
           if (!(Test-Path "$nsis\makensis.exe")) {
@@ -50,49 +66,136 @@ jobs:
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
           $nsis >> $env:GITHUB_PATH
-      - name: Build installer and sign full archive
+      - name: Build packages and sign full archive
         env:
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
         run: |
           if (!$env:MYGO_UPDATER_PRIVATE_KEY) { throw 'Missing updater signing key' }
-          go tool mygo build -platform windows/amd64 -o build/release
+          go tool mygo build -platform $env:PLATFORM -o build/release
       - name: Prepare and verify release assets
         run: |
-          $dir = "build/release/windows-amd64"
+          $dir = "build/release/$env:TARGET"
           $out = (New-Item -ItemType Directory build/publish).FullName
-          $manifest = Get-Content "$dir/update-windows-amd64.json" -Raw | ConvertFrom-Json
-          $archive = "clash-moon-$env:VERSION-windows-amd64.tar.gz"
+          $feed = "update-$env:TARGET.json"
+          $manifest = Get-Content "$dir/$feed" -Raw | ConvertFrom-Json
+          $archive = "clash-moon-$env:VERSION-$env:TARGET.tar.gz"
           if (!$manifest.signature2 -or $manifest.deltas -or $manifest.version -ne $env:VERSION -or
+              [string]::IsNullOrWhiteSpace($manifest.notes) -or
               $manifest.size -ne (Get-Item "$dir/$archive").Length -or
               $manifest.url -ne "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/$archive") {
             throw 'Invalid signed release manifest'
           }
-          Copy-Item "$dir/$archive", "$dir/update-windows-amd64.json", "$dir/clash-moon-setup-$env:VERSION-amd64.exe" -Destination $out
           $notices = "THIRD-PARTY-NOTICES.txt"
-          if ((Get-FileHash "resources/$notices").Hash -ne (Get-FileHash "$dir/$notices").Hash) {
-            throw 'Bundled third-party notices differ from the source'
+          $suffix = if ($IsWindows) { '.exe' } else { '' }
+          $binaries = "clash-moon$suffix", "mihomo/mihomo$suffix"
+          foreach ($file in $binaries) {
+            $info = go version -m "$dir/$file"
+            if ($LASTEXITCODE -or !($info -match 'build\s+GOOS=${{ matrix.os }}$') -or
+                !($info -match 'build\s+GOARCH=${{ matrix.arch }}$')) {
+              throw "Wrong binary for $env:TARGET in $file"
+            }
           }
-          tar.exe -a -cf "$out/clash-moon-$env:VERSION-windows-amd64-portable.zip" -C $dir .mygo-files clash-moon.exe icon.png mihomo $notices
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $checksums = Get-ChildItem $out -File | Sort-Object Name | ForEach-Object {
-            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"
+          foreach ($file in $notices, "mihomo/mihomo$suffix", 'mihomo/LICENSE', 'mihomo/NOTICE.txt') {
+            $src = if ($file -eq $notices) { "resources/$file" } else { "resources/$env:TARGET/$file" }
+            if ((Get-FileHash $src).Hash -ne (Get-FileHash "$dir/$file").Hash) {
+              throw "Bundled file differs from source: $file"
+            }
           }
-          $checksums | Set-Content "$out/SHA256SUMS" -Encoding ascii
-          $manifest.notes | Set-Content build/notes.md -Encoding utf8
+          Copy-Item "$dir/$archive", "$dir/$feed" -Destination $out
+          $archives = @($archive)
+          if ($IsWindows) {
+            Copy-Item "$dir/clash-moon-setup-$env:VERSION-${{ matrix.arch }}.exe" -Destination $out
+            $zip = "clash-moon-$env:VERSION-$env:TARGET-portable.zip"
+            tar.exe -a -cf "$out/$zip" -C $dir .mygo-files clash-moon.exe icon.png mihomo $notices
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $archives += $zip
+          } else {
+            $rpmArch = if ('${{ matrix.arch }}' -eq 'arm64') { 'aarch64' } else { 'x86_64' }
+            # MyGo uses ~ for prereleases only in DEB and RPM package versions.
+            $pkgVersion = $env:VERSION.Replace('-', '~')
+            Copy-Item "$dir/clash-moon_${pkgVersion}_${{ matrix.arch }}.deb" -Destination $out
+            Copy-Item "$dir/clash-moon-$pkgVersion-1.$rpmArch.rpm" -Destination $out
+          }
+          # Verify the distributed bytes, without repacking the signed archive.
+          foreach ($asset in $archives) {
+            $check = (New-Item -ItemType Directory "build/check-$asset").FullName
+            tar -xf "$out/$asset" -C $check
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            foreach ($file in $binaries) {
+              if ((Get-FileHash "$check/$file").Hash -ne (Get-FileHash "$dir/$file").Hash) {
+                throw "Wrong or missing $file in $asset"
+              }
+            }
+          }
+      - name: Check Linux package architecture and permissions
+        if: matrix.os == 'linux'
+        shell: bash
+        run: |
+          archive="build/check-clash-moon-$VERSION-$TARGET.tar.gz"
+          test "$(dpkg-deb -f build/publish/*.deb Architecture)" = "${{ matrix.arch }}"
+          dpkg-deb -x build/publish/*.deb build/check-deb
+          for binary in clash-moon mihomo/mihomo; do
+            test -x "$archive/$binary"
+            test -x "build/check-deb/opt/clash-moon/$binary"
+            cmp "build/check-deb/opt/clash-moon/$binary" "$archive/$binary"
+          done
+      - name: Record checksums before artifact transfer
+        shell: bash
+        working-directory: build/publish
+        run: |
+          for asset in *; do test -s "$asset"; done
+          sha256sum * > "../$TARGET.sha256"
+          mv "../$TARGET.sha256" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ env.TARGET }}
+          path: build/publish/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: packages-*
+          path: build/publish
+          merge-multiple: true
+      - name: Combine checksums and release notes
+        shell: bash
+        working-directory: build/publish
+        run: |
+          for target in windows-amd64 windows-arm64 linux-amd64 linux-arm64; do
+            test -s "update-$target.json"
+            test "$(wc -l < "$target.sha256")" -eq 4
+            sha256sum --check --strict "$target.sha256"
+            cat "$target.sha256" >> ../SHA256SUMS
+            mv "$target.sha256" ..
+          done
+          jq -ser 'map(.notes) | unique | select(length == 1) | .[0]' update-*.json > ../notes.md
+          mv ../SHA256SUMS .
       - name: Upload to draft only
+        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           $tag = $env:GITHUB_REF_NAME
+          # Only the validated alpha, beta and rc tags contain a hyphen.
+          $prerelease = $tag.Contains('-').ToString().ToLowerInvariant()
+          $options = @('--draft', "--prerelease=$prerelease", '--notes-file', 'build/notes.md')
           $draft = gh release view $tag --json isDraft --jq .isDraft
           if ($LASTEXITCODE) {
-            gh release create $tag --verify-tag --draft --title "Clash Moon $tag" --notes-file build/notes.md
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            gh release create $tag --verify-tag --title "Clash Moon $tag" @options
           } elseif ($draft -ne 'true') {
             throw 'Refusing to overwrite a published release'
           } else {
-            gh release edit $tag --notes-file build/notes.md
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            gh release edit $tag @options
           }
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $files = (Get-ChildItem build/publish -File).FullName
           gh release upload $tag @files --clobber

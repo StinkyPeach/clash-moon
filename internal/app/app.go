@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -34,9 +35,13 @@ func Run(manifest []byte) {
 	exe, _ := os.Executable()
 	bin := os.Getenv("CLASH_MOON_KERNEL")
 	if bin == "" {
-		bin = filepath.Join(filepath.Dir(exe), "mihomo", "mihomo.exe")
+		name := "mihomo"
+		if runtime.GOOS == "windows" {
+			name += ".exe"
+		}
+		bin = filepath.Join(filepath.Dir(exe), "mihomo", name)
 		if _, err := os.Stat(bin); err != nil {
-			bin = filepath.Join("resources", runtime.GOOS+"-"+runtime.GOARCH, "mihomo", "mihomo.exe")
+			bin = filepath.Join("resources", runtime.GOOS+"-"+runtime.GOARCH, "mihomo", name)
 		}
 	}
 	bin, _ = filepath.Abs(bin)
@@ -66,7 +71,19 @@ func Run(manifest []byte) {
 	a.Engine = engine
 	host.configureUpdates(root, manifest)
 	done := make(chan struct{})
+	// GNOME repositions remapped Wayland windows. XWayland can keep the
+	// original window minimized and out of the taskbar while in the tray.
+	preferX11 := runtime.GOOS == "linux" && os.Getenv("DISPLAY") != "" &&
+		os.Getenv("WAYLAND_DISPLAY") != "" && os.Getenv("GDK_BACKEND") == "" &&
+		strings.Contains(strings.ToUpper(os.Getenv("XDG_CURRENT_DESKTOP")), "GNOME")
+	if preferX11 {
+		_ = os.Setenv("GDK_BACKEND", "x11,wayland")
+	}
+	host.wayland = os.Getenv("WAYLAND_DISPLAY") != "" && !strings.HasPrefix(os.Getenv("GDK_BACKEND"), "x11")
 	mygo.App.WhenReady(func() {
+		if preferX11 {
+			_ = os.Unsetenv("GDK_BACKEND")
+		}
 		mygo.Theme.SetSource(mygo.ThemeLight)
 		a.InitLanguage(a.Saved.Forms[config.App]["language"])
 		openWindow(host, root, bin)
@@ -156,6 +173,14 @@ func openWindow(a *Host, root, bin string) {
 		if a.Tray == nil {
 			// Keep an accessible restore target when the tray is unavailable.
 			a.Win.Minimize()
+			return
+		}
+		if runtime.GOOS == "linux" && !a.wayland {
+			// GNOME ignores minimize requests for windows already marked
+			// skip-taskbar. Keep these requests in this order.
+			a.inTray = true
+			a.Win.Minimize()
+			a.Win.SetSkipTaskbar(true)
 			return
 		}
 		a.Win.Hide()
