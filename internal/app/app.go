@@ -20,6 +20,13 @@ import (
 )
 
 func Run(manifest []byte) {
+	if runtime.GOOS == "linux" && len(os.Args) > 1 && os.Args[1] == packageInstallFlag {
+		// No GUI, workspace, single-instance lock or proxy in the Polkit process.
+		if err := installSystemPackage(manifest, os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	root := os.Getenv("CLASH_MOON_HOME")
 	if root == "" {
 		dir, err := os.UserConfigDir()

@@ -66,7 +66,9 @@ Download the [release](https://github.com/StinkyPeach/clash-moon/releases/latest
 | Linux | `.deb` · `.rpm` | Install and update with your package manager. |
 | Linux | `clash-moon-<version>-linux-<arch>.tar.gz` | Extract into a writable directory and run `./clash-moon`. |
 
-Windows builds and the Linux archive support signed in-app updates.
+Windows and Linux builds support signed in-app updates. DEB and RPM installations request system authorization through Polkit before installing the verified package.
+
+Stable builds receive newer stable releases only. Alpha, beta and RC builds also receive newer prereleases. Once you install a stable release, updates follow the stable channel.
 
 ## Acknowledgments
 

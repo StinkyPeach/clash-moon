@@ -66,7 +66,9 @@ Linux 使用系統原生系統匣選單。在啟用 Ubuntu AppIndicators 的 GNO
 | Linux | `.deb` · `.rpm` | 使用系統套件管理員安裝及更新。 |
 | Linux | `clash-moon-<version>-linux-<arch>.tar.gz` | 解壓縮至可寫入的目錄，執行 `./clash-moon`。 |
 
-Windows 兩種版本及 Linux 壓縮檔皆支援應用程式內更新與簽章驗證。
+Windows 和 Linux 均支援應用程式內更新與簽章驗證。DEB 和 RPM 版會在安裝前透過 Polkit 要求系統授權。
+
+正式版只會提示更新至較新的正式版。Alpha、Beta 和 RC 版也會接收較新的預發行版本。升級至正式版後，後續只接收正式版更新。
 
 ## 致謝
 

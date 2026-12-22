@@ -113,8 +113,9 @@ jobs:
             $rpmArch = if ('${{ matrix.arch }}' -eq 'arm64') { 'aarch64' } else { 'x86_64' }
             # MyGo uses ~ for prereleases only in DEB and RPM package versions.
             $pkgVersion = $env:VERSION.Replace('-', '~')
-            Copy-Item "$dir/clash-moon_${pkgVersion}_${{ matrix.arch }}.deb" -Destination $out
-            Copy-Item "$dir/clash-moon-$pkgVersion-1.$rpmArch.rpm" -Destination $out
+            foreach ($file in "clash-moon_${pkgVersion}_${{ matrix.arch }}.deb", "clash-moon-$pkgVersion-1.$rpmArch.rpm") {
+              Copy-Item "$dir/$file" -Destination (Join-Path $out $file.Replace('~', '.'))
+            }
           }
           # Verify the distributed bytes, without repacking the signed archive.
           foreach ($asset in $archives) {
@@ -139,6 +140,11 @@ jobs:
             test -x "build/check-deb/opt/clash-moon/$binary"
             cmp "build/check-deb/opt/clash-moon/$binary" "$archive/$binary"
           done
+      - name: Sign Linux packages in the update manifest
+        if: matrix.os == 'linux'
+        env:
+          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
+        run: go run ./cmd/sign-packages
       - name: Record checksums before artifact transfer
         shell: bash
         working-directory: build/publish

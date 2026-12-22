@@ -5316,16 +5316,40 @@ func (msgs Messages) CheckFailed() string {
 	return Catalog.Format(msgs.locale, "checkFailed", nil)
 }
 
-// ManualUpdate says "此版本或安装位置不支持应用内更新，请前往 GitHub 下载。"
+// ManualUpdate says "此版本需手动安装，请前往 GitHub 下载。"
 // in the language the app shows.
 func ManualUpdate() string {
 	return Catalog.Say("manualUpdate", nil)
 }
 
-// ManualUpdate says "此版本或安装位置不支持应用内更新，请前往 GitHub 下载。"
+// ManualUpdate says "此版本需手动安装，请前往 GitHub 下载。"
 // in the language of msgs.
 func (msgs Messages) ManualUpdate() string {
 	return Catalog.Format(msgs.locale, "manualUpdate", nil)
+}
+
+// PackageAuthorization says "安装时将请求系统授权，取消后可稍后重试。"
+// in the language the app shows.
+func PackageAuthorization() string {
+	return Catalog.Say("packageAuthorization", nil)
+}
+
+// PackageAuthorization says "安装时将请求系统授权，取消后可稍后重试。"
+// in the language of msgs.
+func (msgs Messages) PackageAuthorization() string {
+	return Catalog.Format(msgs.locale, "packageAuthorization", nil)
+}
+
+// InstallAndRestart says "安装并重启"
+// in the language the app shows.
+func InstallAndRestart() string {
+	return Catalog.Say("installAndRestart", nil)
+}
+
+// InstallAndRestart says "安装并重启"
+// in the language of msgs.
+func (msgs Messages) InstallAndRestart() string {
+	return Catalog.Format(msgs.locale, "installAndRestart", nil)
 }
 
 // DownloadRelease says "下载更新"

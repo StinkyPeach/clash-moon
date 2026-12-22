@@ -66,7 +66,9 @@ Linux 使用系统原生托盘菜单。在启用 Ubuntu AppIndicators 的 GNOME 
 | Linux | `.deb` · `.rpm` | 使用系统包管理器安装和更新。 |
 | Linux | `clash-moon-<version>-linux-<arch>.tar.gz` | 解压到可写目录，运行 `./clash-moon`。 |
 
-Windows 两种发行包及 Linux 压缩包支持应用内更新和签名验证。
+Windows 和 Linux 均支持应用内更新与签名验证。DEB、RPM 版在安装前通过 Polkit 请求系统授权。
+
+正式版只提示更新到更高的正式版。Alpha、Beta 和 RC 版也会接收更高版本的预发布更新。升级到正式版后，后续只接收正式版更新。
 
 ## 致谢
 
