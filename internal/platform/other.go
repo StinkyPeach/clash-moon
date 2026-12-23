@@ -5,7 +5,9 @@ package platform
 import (
 	"errors"
 	"os/exec"
+	"runtime"
 
+	"github.com/egoist/mygo"
 	"golang.org/x/sys/unix"
 )
 
@@ -26,8 +28,13 @@ func BindProcess(int) (func(), error)         { return func() {}, nil }
 
 var needsWindows = errors.New("此系统集成功能仅支持 Windows")
 
-func Startup(bool) error { return needsWindows }
-func Starts() bool       { return false }
+func Startup(on bool) error {
+	if runtime.GOOS == "darwin" {
+		return mygo.App.SetOpenAtLogin(on)
+	}
+	return needsWindows
+}
+func Starts() bool { return runtime.GOOS == "darwin" && mygo.App.OpenAtLogin() }
 
 func LaunchAdmin(uintptr, string, string) error {
 	return errors.New("当前平台不支持 Windows 管理员重启")

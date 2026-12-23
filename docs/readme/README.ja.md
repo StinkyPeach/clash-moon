@@ -15,6 +15,7 @@
 <p align="center">
   <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/Windows-x64%20%7C%20ARM64-10785F?labelColor=253D38" alt="Windows x64 / ARM64" /></a>
   <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/Linux-x64%20%7C%20ARM64-10785F?labelColor=253D38" alt="Linux x64 / ARM64" /></a>
+  <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/macOS%2013.0%2B-Intel%20%7C%20Apple%20Silicon-10785F?labelColor=253D38" alt="macOS 13.0+ Intel / Apple Silicon" /></a>
   <a href="https://github.com/egoist/mygo"><img src="https://img.shields.io/badge/Go-MyGo-10785F?labelColor=253D38" alt="Go · MyGo" /></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-10785F?labelColor=253D38" alt="GPL-3.0" /></a>
 </p>
@@ -47,11 +48,11 @@
 
 ## 対応環境
 
-| OS | 開発状況 | x64 | ARM64 | パッケージ |
-| :--- | :---: | :---: | :---: | :--- |
-| **Windows** | 🟢 完了 | ✅ | ✅ | インストーラー（`.exe`） · ポータブル版（`.zip`） |
-| **Linux** | 🟢 完了 | ✅ | ✅ | `.deb` · `.rpm` · `.tar.gz` |
-| **macOS** | 🟡 開発中 | — | — | — |
+| OS | 開発状況 | x64 | ARM64 | パッケージ | 備考 |
+| :--- | :---: | :---: | :---: | :--- | :--- |
+| **Windows** | 🟢 完了 | ✅ | ✅ | インストーラー（`.exe`） · ポータブル版（`.zip`） | — |
+| **Linux** | 🟢 完了 | ✅ | ✅ | `.deb` · `.rpm` · `.tar.gz` | — |
+| **macOS** | 🟡 プレビュー | ✅ | ✅ | `.dmg` | macOS 13.0 以降が必要 |
 
 > **アーキテクチャ表記**　x64 → `amd64` / `x86_64`　·　ARM64 → `arm64` / `aarch64`
 
@@ -65,8 +66,9 @@
 | Windows | ポータブル版 · `clash-moon-<version>-windows-<arch>-portable.zip` | 展開して `clash-moon.exe` を実行します。 |
 | Linux | `.deb` · `.rpm` | システムのパッケージマネージャーでインストール・更新します。 |
 | Linux | `clash-moon-<version>-linux-<arch>.tar.gz` | 書き込み可能なディレクトリに展開して `./clash-moon` を実行します。 |
+| macOS | `clash-moon-<version>-<arch>.dmg` | DMG を開き、`clash-moon.app` を「アプリケーション」にドラッグします。 |
 
-Windows 版と Linux 版は、署名検証付きのアプリ内更新に対応しています。DEB 版と RPM 版では、インストール前に Polkit で管理者の認証を求めます。
+Windows 版、Linux 版、macOS 版は、署名検証付きのアプリ内更新に対応しています。DEB 版と RPM 版では、インストール前に Polkit で管理者の認証を求めます。
 
 安定版では新しい安定版のみを通知します。Alpha・Beta・RC 版では、より新しいプレリリースも通知します。安定版に移行した後は、安定版のみが更新対象になります。
 

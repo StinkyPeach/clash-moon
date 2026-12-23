@@ -153,6 +153,12 @@ func Configuration(w Workspace, addr, secret string) (Doc, error) {
 			// Mihomo's own resolvectl calls would request additional grants.
 			tun["dns-mode"] = "disabled"
 		}
+		if runtime.GOOS == "darwin" {
+			// The macOS helper configures routes and DNS. Only the open utun
+			// socket is inherited by the unprivileged core, at descriptor 3.
+			tun["file-descriptor"] = 3
+			tun["dns-mode"] = "disabled"
+		}
 		cfg["tun"] = tun
 	}
 	if w.Enabled[DNS] {
@@ -185,7 +191,7 @@ func Configuration(w Workspace, addr, secret string) (Doc, error) {
 	} else if d, ok := cfg["dns"].(Doc); ok {
 		delete(d, "listen")
 	}
-	if runtime.GOOS == "linux" && w.Enabled[TUN] && RouteTUNDNS(w.Forms[TUN]) {
+	if (runtime.GOOS == "linux" || runtime.GOOS == "darwin") && w.Enabled[TUN] && RouteTUNDNS(w.Forms[TUN]) {
 		// Supply working defaults for subscriptions without a DNS section.
 		// Keep existing resolvers, split DNS policy and enhanced mode.
 		d, _ := cfg["dns"].(Doc)

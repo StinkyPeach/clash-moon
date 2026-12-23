@@ -16,9 +16,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows, linux]
+        os: [windows, linux, darwin]
         arch: [amd64, arm64] # Go calls AArch64 arm64.
-    runs-on: ${{ matrix.os == 'windows' && 'windows-latest' || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.os == 'windows' && 'windows-latest' || matrix.os == 'darwin' && 'macos-latest' || 'ubuntu-latest' }}
     defaults:
       run:
         shell: pwsh
@@ -87,7 +87,9 @@ jobs:
           }
           $notices = "THIRD-PARTY-NOTICES.txt"
           $suffix = if ($IsWindows) { '.exe' } else { '' }
-          $binaries = "clash-moon$suffix", "mihomo/mihomo$suffix"
+          $resources = if ($IsMacOS) { 'clash-moon.app/Contents/Resources/' } else { '' }
+          $main = if ($IsMacOS) { 'clash-moon.app/Contents/MacOS/clash-moon' } else { "clash-moon$suffix" }
+          $binaries = $main, "${resources}mihomo/mihomo$suffix"
           foreach ($file in $binaries) {
             $info = go version -m "$dir/$file"
             if ($LASTEXITCODE -or !($info -match 'build\s+GOOS=${{ matrix.os }}$') -or
@@ -95,9 +97,13 @@ jobs:
               throw "Wrong binary for $env:TARGET in $file"
             }
           }
-          foreach ($file in $notices, "mihomo/mihomo$suffix", 'mihomo/LICENSE', 'mihomo/NOTICE.txt') {
+          $files = $notices, 'mihomo/LICENSE', 'mihomo/NOTICE.txt'
+          # macOS re-signs the bundled Mach-O. The downloader checks its
+          # pinned digest before signing and we verify the final signature below.
+          if (!$IsMacOS) { $files += "mihomo/mihomo$suffix" }
+          foreach ($file in $files) {
             $src = if ($file -eq $notices) { "resources/$file" } else { "resources/$env:TARGET/$file" }
-            if ((Get-FileHash $src).Hash -ne (Get-FileHash "$dir/$file").Hash) {
+            if ((Get-FileHash $src).Hash -ne (Get-FileHash "$dir/$resources$file").Hash) {
               throw "Bundled file differs from source: $file"
             }
           }
@@ -109,6 +115,8 @@ jobs:
             tar.exe -a -cf "$out/$zip" -C $dir .mygo-files clash-moon.exe icon.png mihomo $notices
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
             $archives += $zip
+          } elseif ($IsMacOS) {
+            Copy-Item "$dir/clash-moon-$env:VERSION-${{ matrix.arch }}.dmg" -Destination $out
           } else {
             $rpmArch = if ('${{ matrix.arch }}' -eq 'arm64') { 'aarch64' } else { 'x86_64' }
             # MyGo uses ~ for prereleases only in DEB and RPM package versions.
@@ -128,6 +136,21 @@ jobs:
               }
             }
           }
+      - name: Verify macOS disk image and signed application
+        if: matrix.os == 'darwin'
+        shell: bash
+        run: |
+          hdiutil verify build/publish/*.dmg
+          app="build/check-clash-moon-$VERSION-$TARGET.tar.gz/clash-moon.app"
+          test -x "$app/Contents/MacOS/clash-moon"
+          test -x "$app/Contents/Resources/mihomo/mihomo"
+          codesign --verify --strict "$app/Contents/Resources/mihomo/mihomo"
+          codesign --verify --deep --strict "$app"
+          cmp resources/darwin/MACOS-NOTICES.txt "$app/Contents/Resources/MACOS-NOTICES.txt"
+          if [[ "$TARGET" == "darwin-$(go env GOHOSTARCH)" ]]; then
+            "$app/Contents/Resources/mihomo/mihomo" -v
+            CLASH_MOON_HOME="$RUNNER_TEMP/moon-smoke" "$app/Contents/MacOS/clash-moon" --migrate-only
+          fi
       - name: Check Linux package architecture and permissions
         if: matrix.os == 'linux'
         shell: bash
@@ -150,7 +173,11 @@ jobs:
         working-directory: build/publish
         run: |
           for asset in *; do test -s "$asset"; done
-          sha256sum * > "../$TARGET.sha256"
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            shasum -a 256 * > "../$TARGET.sha256"
+          else
+            sha256sum * > "../$TARGET.sha256"
+          fi
           mv "../$TARGET.sha256" .
       - uses: actions/upload-artifact@v4
         with:
@@ -175,9 +202,11 @@ jobs:
         shell: bash
         working-directory: build/publish
         run: |
-          for target in windows-amd64 windows-arm64 linux-amd64 linux-arm64; do
+          for target in windows-amd64 windows-arm64 linux-amd64 linux-arm64 darwin-amd64 darwin-arm64; do
             test -s "update-$target.json"
-            test "$(wc -l < "$target.sha256")" -eq 4
+            expected=4
+            if [[ "$target" == darwin-* ]]; then expected=3; fi
+            test "$(wc -l < "$target.sha256")" -eq "$expected"
             sha256sum --check --strict "$target.sha256"
             cat "$target.sha256" >> ../SHA256SUMS
             mv "$target.sha256" ..

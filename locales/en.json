@@ -1,5 +1,7 @@
 {
   "@@locale": "en",
+  "macProxySession": "Cannot access macOS proxy settings. Check network services and permissions.",
+  "macTunSession": "Cannot create the macOS TUN interface. Check permissions and the interface name.",
   "linuxProxySession": "Cannot access GNOME proxy settings. Check your desktop session and GSettings.",
   "linuxTunDns": "Could not route DNS through TUN. Check systemd-resolved.",
   "linuxTunDevice": "Cannot access /dev/net/tun. Check your TUN device.",

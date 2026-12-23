@@ -153,7 +153,7 @@ func (a *State) renderTUN() {
 	a.Block("", func() {
 		a.Master(tr.EnableTun())
 		a.Segment("stack", tr.TunStack(), "gVisor", "Mixed", "System", "Mips")
-		a.Scalar("name", tr.InterfaceName(), "Mihomo", 168)
+		a.Scalar("name", tr.InterfaceName(), config.DefaultTUNName(), 168)
 		a.Check("strict", tr.StrictRouting())
 		a.Check("autoRoute", tr.AutomaticallyConfigureRoutes())
 		a.Check("autoInterface", tr.DetectOutboundInterface())

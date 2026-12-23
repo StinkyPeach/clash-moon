@@ -15,6 +15,7 @@
 <p align="center">
   <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/Windows-x64%20%7C%20ARM64-10785F?labelColor=253D38" alt="Windows x64 / ARM64" /></a>
   <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/Linux-x64%20%7C%20ARM64-10785F?labelColor=253D38" alt="Linux x64 / ARM64" /></a>
+  <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/macOS%2013.0%2B-Intel%20%7C%20Apple%20Silicon-10785F?labelColor=253D38" alt="macOS 13.0+ Intel / Apple Silicon" /></a>
   <a href="https://github.com/egoist/mygo"><img src="https://img.shields.io/badge/Go-MyGo-10785F?labelColor=253D38" alt="Go · MyGo" /></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-10785F?labelColor=253D38" alt="GPL-3.0" /></a>
 </p>
@@ -47,11 +48,11 @@
 
 ## 平台支援
 
-| 平台 | 開發狀態 | x64 | ARM64 | 發行套件 |
-| :--- | :---: | :---: | :---: | :--- |
-| **Windows** | 🟢 已完成 | ✅ | ✅ | 安裝版（`.exe`） · 免安裝版（`.zip`） |
-| **Linux** | 🟢 已完成 | ✅ | ✅ | `.deb` · `.rpm` · `.tar.gz` |
-| **macOS** | 🟡 開發中 | — | — | — |
+| 平台 | 開發狀態 | x64 | ARM64 | 發行套件 | 備註 |
+| :--- | :---: | :---: | :---: | :--- | :--- |
+| **Windows** | 🟢 已完成 | ✅ | ✅ | 安裝版（`.exe`） · 免安裝版（`.zip`） | — |
+| **Linux** | 🟢 已完成 | ✅ | ✅ | `.deb` · `.rpm` · `.tar.gz` | — |
+| **macOS** | 🟡 預覽版 | ✅ | ✅ | `.dmg` | macOS 13.0 或更新版本 |
 
 > **架構標示**　x64 → `amd64` / `x86_64`　·　ARM64 → `arm64` / `aarch64`
 
@@ -65,8 +66,9 @@
 | Windows | 免安裝版 · `clash-moon-<version>-windows-<arch>-portable.zip` | 完整解壓縮後執行 `clash-moon.exe`。 |
 | Linux | `.deb` · `.rpm` | 使用系統套件管理員安裝及更新。 |
 | Linux | `clash-moon-<version>-linux-<arch>.tar.gz` | 解壓縮至可寫入的目錄，執行 `./clash-moon`。 |
+| macOS | `clash-moon-<version>-<arch>.dmg` | 打開磁碟映像檔，將 `clash-moon.app` 拖入「應用程式」。 |
 
-Windows 和 Linux 均支援應用程式內更新與簽章驗證。DEB 和 RPM 版會在安裝前透過 Polkit 要求系統授權。
+Windows、Linux 和 macOS 均支援應用程式內更新與簽章驗證。DEB 和 RPM 版會在安裝前透過 Polkit 要求系統授權。
 
 正式版只會提示更新至較新的正式版。Alpha、Beta 和 RC 版也會接收較新的預發行版本。升級至正式版後，後續只接收正式版更新。
 

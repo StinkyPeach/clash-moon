@@ -20,8 +20,8 @@ import (
 )
 
 func Run(manifest []byte) {
-	if runtime.GOOS == "linux" && len(os.Args) > 1 {
-		// No GUI, workspace, single-instance lock or proxy in the Polkit process.
+	if (runtime.GOOS == "linux" || runtime.GOOS == "darwin") && len(os.Args) > 1 {
+		// Privileged helpers never open the GUI, workspace or single-instance lock.
 		switch os.Args[1] {
 		case platform.TUNSessionFlag:
 			if len(os.Args) != 3 {
@@ -32,6 +32,9 @@ func Run(manifest []byte) {
 			}
 			return
 		case packageInstallFlag:
+			if runtime.GOOS != "linux" {
+				log.Fatal("unsupported package installer")
+			}
 			if err := installSystemPackage(manifest, os.Args[2:]); err != nil {
 				log.Fatal(err)
 			}
@@ -58,6 +61,9 @@ func Run(manifest []byte) {
 			name += ".exe"
 		}
 		bin = filepath.Join(filepath.Dir(exe), "mihomo", name)
+		if runtime.GOOS == "darwin" {
+			bin = filepath.Join(filepath.Dir(exe), "..", "Resources", "mihomo", name)
+		}
 		if _, err := os.Stat(bin); err != nil {
 			bin = filepath.Join("resources", runtime.GOOS+"-"+runtime.GOARCH, "mihomo", name)
 		}
@@ -204,5 +210,12 @@ func openWindow(a *Host, root, bin string) {
 		a.Win.Hide()
 	})
 	mygo.App.OnSecondInstance(func([]string, string) { a.Show() })
+	if runtime.GOOS == "darwin" {
+		mygo.App.OnActivate(func(bool) {
+			if !a.Closing && (!a.Win.IsVisible() || a.Win.IsMinimized()) {
+				a.Show()
+			}
+		})
+	}
 	a.SyncDesktop()
 }

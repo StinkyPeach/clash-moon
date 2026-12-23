@@ -9,5 +9,6 @@
   },
   "i18n": { "dir": "locales", "source": "zh-Hans" },
   "linux": { "webview": false },
+  "macos": { "minimumSystemVersion": "13.0" },
   "out": "build/release"
 }

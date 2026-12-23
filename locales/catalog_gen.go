@@ -36,6 +36,30 @@ type Messages struct{ locale string }
 // source language.
 func In(locale string) Messages { return Messages{locale} }
 
+// MacProxySession says "无法读写 macOS 系统代理，请检查网络服务和授权"
+// in the language the app shows.
+func MacProxySession() string {
+	return Catalog.Say("macProxySession", nil)
+}
+
+// MacProxySession says "无法读写 macOS 系统代理，请检查网络服务和授权"
+// in the language of msgs.
+func (msgs Messages) MacProxySession() string {
+	return Catalog.Format(msgs.locale, "macProxySession", nil)
+}
+
+// MacTunSession says "无法创建 macOS 虚拟网卡，请检查授权和网卡名称"
+// in the language the app shows.
+func MacTunSession() string {
+	return Catalog.Say("macTunSession", nil)
+}
+
+// MacTunSession says "无法创建 macOS 虚拟网卡，请检查授权和网卡名称"
+// in the language of msgs.
+func (msgs Messages) MacTunSession() string {
+	return Catalog.Format(msgs.locale, "macTunSession", nil)
+}
+
 // LinuxProxySession says "无法读写 GNOME 系统代理，请检查桌面会话和 GSettings"
 // in the language the app shows.
 func LinuxProxySession() string {

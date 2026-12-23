@@ -22,7 +22,7 @@ import (
 
 type Process struct {
 	Addr, Secret string
-	Cmd          *exec.Cmd // nil when the Linux TUN session owns the child
+	Cmd          *exec.Cmd // nil when the authorized TUN session owns the child
 	Release      func()
 	Done         chan struct{}
 }
@@ -84,7 +84,7 @@ func (p *Process) Stop() {
 		<-p.Done
 		return
 	}
-	if runtime.GOOS == "linux" && p.Cmd.Process.Signal(syscall.SIGTERM) == nil {
+	if (runtime.GOOS == "linux" || runtime.GOOS == "darwin") && p.Cmd.Process.Signal(syscall.SIGTERM) == nil {
 		select {
 		case <-p.Done:
 			p.Release()
