@@ -47,9 +47,13 @@
 
 ## Platform support
 
-- [x] Windows x64 (`amd64`) · ARM64 (`arm64`)
-- [x] Linux x64 (`amd64` / `x86_64`) · ARM64 (`arm64` / `aarch64`)
-- [ ] macOS
+| Platform | Development status | x64 | ARM64 | Packages |
+| :--- | :---: | :---: | :---: | :--- |
+| **Windows** | 🟢 Complete | ✅ | ✅ | Installer (`.exe`) · Portable (`.zip`) |
+| **Linux** | 🟢 Complete | ✅ | ✅ | `.deb` · `.rpm` · `.tar.gz` |
+| **macOS** | 🟡 In development | — | — | — |
+
+> **Package labels**　x64 → `amd64` / `x86_64`　·　ARM64 → `arm64` / `aarch64`
 
 ## Download and installation
 
