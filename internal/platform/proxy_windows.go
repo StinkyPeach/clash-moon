@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"time"
 
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
@@ -129,23 +128,12 @@ func (h *Proxy) Apply(opts ProxyOptions) error {
 	defer k.Close()
 	if opts.Mode == "PAC" {
 		enabled = "0"
-		l, err := net.Listen("tcp4", "127.0.0.1:0")
+		srv, addr, err := servePAC(opts)
 		if err != nil {
 			return err
 		}
-		path := "/" + RandomID() + ".pac"
-		addr := "http://" + l.Addr().String() + path
+		h.pac = srv
 		values["AutoConfigURL"] = &addr
-		script := strings.ReplaceAll(opts.PAC, "%mixed-port%", opts.Port)
-		h.pac = &http.Server{ReadHeaderTimeout: 3 * time.Second, Handler: http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
-			if r.URL.Path != path {
-				http.NotFound(rw, r)
-				return
-			}
-			rw.Header().Set("Content-Type", "application/x-ns-proxy-autoconfig")
-			fmt.Fprint(rw, script)
-		})}
-		go h.pac.Serve(l)
 	} else {
 		values["ProxyServer"] = &host
 		values["ProxyOverride"] = &bypass

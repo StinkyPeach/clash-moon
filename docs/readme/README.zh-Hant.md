@@ -13,7 +13,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/Windows-x64-10785F?labelColor=253D38" alt="Windows x64" /></a>
+  <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/Windows-x64%20%7C%20ARM64-10785F?labelColor=253D38" alt="Windows x64 / ARM64" /></a>
+  <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/Linux-x64%20%7C%20ARM64-10785F?labelColor=253D38" alt="Linux x64 / ARM64" /></a>
   <a href="https://github.com/egoist/mygo"><img src="https://img.shields.io/badge/Go-MyGo-10785F?labelColor=253D38" alt="Go · MyGo" /></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-10785F?labelColor=253D38" alt="GPL-3.0" /></a>
 </p>
@@ -46,20 +47,24 @@
 
 ## 平台支援
 
-- [x] Windows x64
-- [ ] Linux
+- [x] Windows x64 (`amd64`) · ARM64 (`arm64`)
+- [x] Linux x64 (`amd64` / `x86_64`) · ARM64 (`arm64` / `aarch64`)
 - [ ] macOS
 
 ## 下載與安裝
 
-[Windows x64 最新版](https://github.com/StinkyPeach/clash-moon/releases/latest) 提供安裝版與免安裝版，兩者皆內建 Mihomo。
+在[發行頁面](https://github.com/StinkyPeach/clash-moon/releases/latest)選擇符合處理器架構的版本。所有發行套件皆內建 Mihomo。
 
-| 版本 | 檔案名稱 | 安裝方式 |
+| 平台 | 套件 | 安裝方式 |
 | --- | --- | --- |
-| **安裝版** | `clash-moon-setup-*-amd64.exe` | 執行安裝精靈 |
-| **免安裝版** | `clash-moon-*-windows-amd64-portable.zip` | 完整解壓縮後執行 `clash-moon.exe` |
+| Windows | 安裝版 · `clash-moon-setup-<version>-<arch>.exe` | 執行安裝精靈。 |
+| Windows | 免安裝版 · `clash-moon-<version>-windows-<arch>-portable.zip` | 完整解壓縮後執行 `clash-moon.exe`。 |
+| Linux | `.deb` · `.rpm` | 使用系統套件管理員安裝及更新。 |
+| Linux | `clash-moon-<version>-linux-<arch>.tar.gz` | 解壓縮至可寫入的目錄，執行 `./clash-moon`。 |
 
-兩種版本皆支援在應用程式內檢查更新、背景下載與簽章驗證。安裝更新前會提示確認是否重新啟動。
+Windows 和 Linux 均支援應用程式內更新與簽章驗證。DEB 和 RPM 版會在安裝前透過 Polkit 要求系統授權。
+
+正式版只會提示更新至較新的正式版。Alpha、Beta 和 RC 版也會接收較新的預發行版本。升級至正式版後，後續只接收正式版更新。
 
 ## 致謝
 

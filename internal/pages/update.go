@@ -24,12 +24,14 @@ import (
 )
 
 var ErrUpdateSignature = errors.New("invalid update signature")
+var ErrUpdateCanceled = errors.New("package installation canceled")
 
 type Release struct {
 	Version, Notes string
 	Date           time.Time
 	Size           int64
 	Ready          bool
+	SystemPackage  bool
 	Download       func(context.Context, string, func(int64)) error
 	Install        func(*core.Engine) error
 }
@@ -158,7 +160,7 @@ func (a *State) CheckUpdates(auto bool) {
 				}
 				return
 			}
-			if auto && !rel.Ready && a.Saved.Forms[config.App].On("autoDownload") {
+			if auto && !rel.Ready && rel.Download != nil && a.Saved.Forms[config.App].On("autoDownload") {
 				a.downloadRelease()
 				if a.Page == config.App {
 					a.refresh()
@@ -205,7 +207,7 @@ func (a *State) PresentUpdate() {
 
 func (a *State) downloadRelease() {
 	u := &a.Updates
-	if u.downloading || u.release == nil || u.installing {
+	if u.downloading || u.release == nil || u.release.Download == nil || u.installing {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
@@ -259,10 +261,10 @@ func (a *State) downloadRelease() {
 func (a *State) installRelease() {
 	u := &a.Updates
 	rel := u.release
-	if a.Busy || a.Closing || rel == nil || !rel.Ready || u.installing {
+	if a.Busy || a.Closing || rel == nil || rel.Install == nil || !rel.Ready || u.installing {
 		return
 	}
-	a.Busy, u.installing = true, true
+	a.Busy, u.installing, u.failure = true, true, nil
 	a.Epoch++
 	win, engine := a.Win, a.Engine
 	go func() {
@@ -277,10 +279,12 @@ func (a *State) installRelease() {
 				mygo.App.Relaunch("--after-update")
 				return
 			}
-			log.Printf("installing update: %v", err)
 			a.Busy = false
-			rel.Ready = false
-			u.failure = err
+			if !errors.Is(err, ErrUpdateCanceled) {
+				log.Printf("installing update: %v", err)
+				rel.Ready = rel.SystemPackage && !errors.Is(err, ErrUpdateSignature)
+				u.failure = err
+			}
 			a.Poll()
 			if a.Modal.Open && a.Modal.actions != nil {
 				a.refresh()
@@ -379,6 +383,9 @@ func (a *State) updateBody() {
 	}
 	if rel.Ready {
 		widgets.RawText(tr.RestartHint(), 14, widgets.Muted)
+		if rel.SystemPackage {
+			widgets.RawText(tr.PackageAuthorization(), 13, widgets.Muted)
+		}
 		for page := range a.Forms {
 			if a.Dirty(page) {
 				widgets.RawText(tr.Unsaved(), 13, widgets.Red)
@@ -391,6 +398,10 @@ func (a *State) updateBody() {
 		ui.ScrollView().Style(s.MaxHeight(158), s.Background(widgets.Soft), s.Radius(8)).Children(func() {
 			releaseNotes(notes)
 		})
+	}
+	if rel.Download == nil {
+		widgets.RawText(tr.ManualUpdate(), 13, widgets.Muted)
+		return
 	}
 	widgets.Row(8).Children(func() {
 		widgets.Meta(widgets.Amount(rel.Size))
@@ -428,6 +439,7 @@ func (a *State) updateActions() {
 	tr := locales.In(ui.Current().Locale())
 	u := &a.Updates
 	close := func() { a.Modal.Open = false }
+	openRelease := func() { a.openReleaseURL("/releases/tag/v" + u.release.Version) }
 	switch {
 	case u.installing:
 		widgets.Space()
@@ -437,19 +449,30 @@ func (a *State) updateActions() {
 		widgets.Button("", tr.CancelDownload(), false, a.CancelUpdate)
 		widgets.Button("", tr.BackgroundDownload(), true, close)
 	case u.release.Ready:
+		if u.failure != nil {
+			widgets.Link("GitHub", openRelease)
+		}
 		widgets.Space()
 		widgets.Button("", tr.RestartLater(), false, close)
-		widgets.Button("", tr.RestartNow(), true, a.installRelease).Disabled(a.Busy)
+		label := tr.RestartNow()
+		if u.release.SystemPackage {
+			label = tr.InstallAndRestart()
+		}
+		widgets.Button("", label, true, a.installRelease).Disabled(a.Busy)
 	default:
 		label := tr.DownloadRelease()
 		if u.failure != nil {
 			label = tr.Retry()
-			widgets.Link("GitHub", func() { a.openReleaseURL("/releases/latest") })
+			widgets.Link("GitHub", openRelease)
 		} else {
 			widgets.Link(tr.SkipRelease(), func() { u.History.Skip = u.release.Version; u.remember(); u.release = nil; close() })
 		}
 		widgets.Space()
 		widgets.Button("", tr.RemindLater(), false, close)
-		widgets.Button("", label, true, a.downloadRelease)
+		if u.release.Download == nil {
+			widgets.Button("", "GitHub", true, openRelease)
+		} else {
+			widgets.Button("", label, true, a.downloadRelease)
+		}
 	}
 }

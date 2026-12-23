@@ -13,7 +13,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/Windows-x64-10785F?labelColor=253D38" alt="Windows x64" /></a>
+  <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/Windows-x64%20%7C%20ARM64-10785F?labelColor=253D38" alt="Windows x64 / ARM64" /></a>
+  <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/Linux-x64%20%7C%20ARM64-10785F?labelColor=253D38" alt="Linux x64 / ARM64" /></a>
   <a href="https://github.com/egoist/mygo"><img src="https://img.shields.io/badge/Go-MyGo-10785F?labelColor=253D38" alt="Go · MyGo" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-10785F?labelColor=253D38" alt="GPL-3.0" /></a>
 </p>
@@ -46,20 +47,24 @@
 
 ## Platform support
 
-- [x] Windows x64
-- [ ] Linux
+- [x] Windows x64 (`amd64`) · ARM64 (`arm64`)
+- [x] Linux x64 (`amd64` / `x86_64`) · ARM64 (`arm64` / `aarch64`)
 - [ ] macOS
 
 ## Download and installation
 
-Both packages in the [latest Windows x64 release](https://github.com/StinkyPeach/clash-moon/releases/latest) include Mihomo.
+Download the [release](https://github.com/StinkyPeach/clash-moon/releases/latest) for your CPU. All packages include Mihomo.
 
-| Package | Filename | Installation |
+| Platform | Package | Installation |
 | --- | --- | --- |
-| **Installer** | `clash-moon-setup-*-amd64.exe` | Run the setup wizard. |
-| **Portable** | `clash-moon-*-windows-amd64-portable.zip` | Extract the entire archive and run `clash-moon.exe`. |
+| Windows | Installer · `clash-moon-setup-<version>-<arch>.exe` | Run the setup wizard. |
+| Windows | Portable · `clash-moon-<version>-windows-<arch>-portable.zip` | Extract the ZIP and run `clash-moon.exe`. |
+| Linux | `.deb` · `.rpm` | Install and update with your package manager. |
+| Linux | `clash-moon-<version>-linux-<arch>.tar.gz` | Extract into a writable directory and run `./clash-moon`. |
 
-Both packages support in-app update checks, background downloads, and signature verification. Clash Moon asks for confirmation before installing an update and restarting.
+Windows and Linux builds support signed in-app updates. DEB and RPM installations request system authorization through Polkit before installing the verified package.
+
+Stable builds receive newer stable releases only. Alpha, beta and RC builds also receive newer prereleases. Once you install a stable release, updates follow the stable channel.
 
 ## Acknowledgments
 

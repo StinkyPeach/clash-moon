@@ -36,6 +36,66 @@ type Messages struct{ locale string }
 // source language.
 func In(locale string) Messages { return Messages{locale} }
 
+// LinuxProxySession says "无法读写 GNOME 系统代理，请检查桌面会话和 GSettings"
+// in the language the app shows.
+func LinuxProxySession() string {
+	return Catalog.Say("linuxProxySession", nil)
+}
+
+// LinuxProxySession says "无法读写 GNOME 系统代理，请检查桌面会话和 GSettings"
+// in the language of msgs.
+func (msgs Messages) LinuxProxySession() string {
+	return Catalog.Format(msgs.locale, "linuxProxySession", nil)
+}
+
+// LinuxTunDns says "虚拟网卡 DNS 接管失败，请检查 systemd-resolved"
+// in the language the app shows.
+func LinuxTunDns() string {
+	return Catalog.Say("linuxTunDns", nil)
+}
+
+// LinuxTunDns says "虚拟网卡 DNS 接管失败，请检查 systemd-resolved"
+// in the language of msgs.
+func (msgs Messages) LinuxTunDns() string {
+	return Catalog.Format(msgs.locale, "linuxTunDns", nil)
+}
+
+// LinuxTunDevice says "无法访问 /dev/net/tun，请检查 TUN 设备"
+// in the language the app shows.
+func LinuxTunDevice() string {
+	return Catalog.Say("linuxTunDevice", nil)
+}
+
+// LinuxTunDevice says "无法访问 /dev/net/tun，请检查 TUN 设备"
+// in the language of msgs.
+func (msgs Messages) LinuxTunDevice() string {
+	return Catalog.Format(msgs.locale, "linuxTunDevice", nil)
+}
+
+// LinuxTunAuthorization says "虚拟网卡授权失败，请检查 Polkit 和 setpriv"
+// in the language the app shows.
+func LinuxTunAuthorization() string {
+	return Catalog.Say("linuxTunAuthorization", nil)
+}
+
+// LinuxTunAuthorization says "虚拟网卡授权失败，请检查 Polkit 和 setpriv"
+// in the language of msgs.
+func (msgs Messages) LinuxTunAuthorization() string {
+	return Catalog.Format(msgs.locale, "linuxTunAuthorization", nil)
+}
+
+// LinuxTunCore says "无法验证随包 Mihomo 内核，请重新安装后再开启虚拟网卡"
+// in the language the app shows.
+func LinuxTunCore() string {
+	return Catalog.Say("linuxTunCore", nil)
+}
+
+// LinuxTunCore says "无法验证随包 Mihomo 内核，请重新安装后再开启虚拟网卡"
+// in the language of msgs.
+func (msgs Messages) LinuxTunCore() string {
+	return Catalog.Format(msgs.locale, "linuxTunCore", nil)
+}
+
 // TrayQuit says "退出"
 // in the language the app shows.
 func TrayQuit() string {
@@ -46,6 +106,30 @@ func TrayQuit() string {
 // in the language of msgs.
 func (msgs Messages) TrayQuit() string {
 	return Catalog.Format(msgs.locale, "trayQuit", nil)
+}
+
+// TrayProxyMode says "代理模式（{mode}）"
+// in the language the app shows.
+func TrayProxyMode(mode string) string {
+	return Catalog.Say("trayProxyMode", map[string]any{"mode": mode})
+}
+
+// TrayProxyMode says "代理模式（{mode}）"
+// in the language of msgs.
+func (msgs Messages) TrayProxyMode(mode string) string {
+	return Catalog.Format(msgs.locale, "trayProxyMode", map[string]any{"mode": mode})
+}
+
+// TrayImportProfile says "导入订阅…"
+// in the language the app shows.
+func TrayImportProfile() string {
+	return Catalog.Say("trayImportProfile", nil)
+}
+
+// TrayImportProfile says "导入订阅…"
+// in the language of msgs.
+func (msgs Messages) TrayImportProfile() string {
+	return Catalog.Format(msgs.locale, "trayImportProfile", nil)
 }
 
 // TrayNodes says "节点选择"
@@ -5244,16 +5328,40 @@ func (msgs Messages) CheckFailed() string {
 	return Catalog.Format(msgs.locale, "checkFailed", nil)
 }
 
-// ManualUpdate says "此版本或安装位置不支持应用内更新，请前往 GitHub 下载。"
+// ManualUpdate says "此版本需手动安装，请前往 GitHub 下载。"
 // in the language the app shows.
 func ManualUpdate() string {
 	return Catalog.Say("manualUpdate", nil)
 }
 
-// ManualUpdate says "此版本或安装位置不支持应用内更新，请前往 GitHub 下载。"
+// ManualUpdate says "此版本需手动安装，请前往 GitHub 下载。"
 // in the language of msgs.
 func (msgs Messages) ManualUpdate() string {
 	return Catalog.Format(msgs.locale, "manualUpdate", nil)
+}
+
+// PackageAuthorization says "安装时将请求系统授权，取消后可稍后重试。"
+// in the language the app shows.
+func PackageAuthorization() string {
+	return Catalog.Say("packageAuthorization", nil)
+}
+
+// PackageAuthorization says "安装时将请求系统授权，取消后可稍后重试。"
+// in the language of msgs.
+func (msgs Messages) PackageAuthorization() string {
+	return Catalog.Format(msgs.locale, "packageAuthorization", nil)
+}
+
+// InstallAndRestart says "安装并重启"
+// in the language the app shows.
+func InstallAndRestart() string {
+	return Catalog.Say("installAndRestart", nil)
+}
+
+// InstallAndRestart says "安装并重启"
+// in the language of msgs.
+func (msgs Messages) InstallAndRestart() string {
+	return Catalog.Format(msgs.locale, "installAndRestart", nil)
 }
 
 // DownloadRelease says "下载更新"

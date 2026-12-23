@@ -97,8 +97,7 @@ func (a *Host) toggleMenu() {
 	m.win.Show()
 }
 
-func (m *trayMenu) snapshot() menuState {
-	a := m.a
+func (a *Host) menuSnapshot() menuState {
 	w := a.Saved
 	name := ""
 	if p := w.Current(); p != nil {
@@ -110,11 +109,21 @@ func (m *trayMenu) snapshot() menuState {
 		updating: len(a.Subscriptions.Refreshing), profiles: len(w.Sources)}
 }
 
+func (v menuState) coreLabel(tr locales.Messages) string {
+	if v.ready {
+		return tr.MihomoRunning()
+	}
+	if v.fault {
+		return tr.CoreUnavailable()
+	}
+	return tr.MihomoStarting()
+}
+
 func (m *trayMenu) sync() {
 	if m.state == nil || m.pending {
 		return
 	}
-	if m.state.Peek() == m.snapshot() && (m.section.Peek() != config.Groups || config.SameNodes(m.nodes.Peek(), m.a.Status.Nodes)) {
+	if m.state.Peek() == m.a.menuSnapshot() && (m.section.Peek() != config.Groups || config.SameNodes(m.nodes.Peek(), m.a.Status.Nodes)) {
 		return
 	}
 	// Publish on the flyout's own UI context, even when the main window is minimized.
@@ -122,7 +131,7 @@ func (m *trayMenu) sync() {
 	m.win.Update(func() {
 		m.pending = false
 		if m.state != nil {
-			m.state.Set(m.snapshot())
+			m.state.Set(m.a.menuSnapshot())
 			if m.section.Peek() == config.Groups {
 				m.nodes.Set(m.a.Status.Nodes)
 			}
@@ -165,7 +174,7 @@ func (m *trayMenu) hover(section string) func(bool) {
 func (m *trayMenu) view() {
 	widgets.ApplyFlyout()
 	c := ui.Current()
-	m.state = ui.NewSignal(m.snapshot())
+	m.state = ui.NewSignal(m.a.menuSnapshot())
 	m.section = ui.NewSignal("")
 	m.nodes = ui.NewSignalFunc([]config.Node(nil), config.SameNodes)
 	ui.OnCleanup(func() { m.stopHover(); m.state = nil; m.section = nil; m.nodes = nil })
@@ -265,14 +274,14 @@ func (m *trayMenu) primary(v menuState) {
 		ui.Column().Style(s.Gap(2)).Children(func() {
 			widgets.RawText("Clash Moon", 17, widgets.Ink).Style(s.FontWeight(700))
 			widgets.Row(6).Children(func() {
-				label, dot := tr.MihomoStarting(), widgets.Muted
+				dot := widgets.Muted
 				if v.ready {
-					label, dot = tr.MihomoRunning(), widgets.Hex("#20b569")
+					dot = widgets.Hex("#20b569")
 				} else if v.fault {
-					label, dot = tr.CoreUnavailable(), widgets.Red
+					dot = widgets.Red
 				}
 				ui.Box().Style(s.Width(7), s.Height(7), s.Background(dot), s.Radius(4))
-				widgets.Meta(label)
+				widgets.Meta(v.coreLabel(tr))
 			})
 		})
 		widgets.Space()
@@ -457,14 +466,33 @@ func (m *trayMenu) picker() {
 				ui.Column().Style(s.Grow(1), s.Justify(s.Center), s.Align(s.Center)).Children(func() { widgets.Meta(tr.NoNodesAvailable()) })
 				return
 			}
-			m.nodeList(tr, group)
+			a.nodeList(tr, group.Get, m.nodes.Get, m.state.Get)
 		})
 	})
 	menuDivider()
 	menuLink(tr.TrayManageGroups(), "network", func() { m.navigate(config.Groups) })
 }
 
-func (m *trayMenu) nodeList(tr locales.Messages, group *ui.Memo[config.Node]) {
+func menuDelays(nodes []config.Node) map[string]int {
+	d := make(map[string]int, len(nodes))
+	for _, n := range nodes {
+		d[n.Name] = n.Delay
+	}
+	return d
+}
+
+func orderedMenuNodes(names []string, delays map[string]int, order string) []config.Node {
+	list := make([]config.Node, 0, len(names))
+	for _, name := range names {
+		if delay, ok := delays[name]; ok {
+			list = append(list, config.Node{Name: name, Delay: delay})
+		}
+	}
+	pages.SortNodes(list, order)
+	return list
+}
+
+func (a *Host) nodeList(tr locales.Messages, group func() config.Node, catalog func() []config.Node, state func() menuState) {
 	query := ui.NewSignal("")
 	ui.Row().Style(s.Height(32), s.Margin(3, 4, 6), s.Padding(0, 9), s.Gap(6), s.Radius(7), s.Align(s.Center), s.Background(widgets.Soft), s.FocusWithin(s.BorderColor(widgets.Accent)), s.BorderWidth(1), s.BorderColor(s.Transparent)).Children(func() {
 		widgets.Icon("search", 15, widgets.Muted)
@@ -472,25 +500,12 @@ func (m *trayMenu) nodeList(tr locales.Messages, group *ui.Memo[config.Node]) {
 	})
 	// Sort a private slice in subscription order, just like the proxy page.
 	// Filtering the result doesn't sort again for every keystroke.
-	order := ui.NewMemo(func() string { return m.state.Get().order })
+	order := ui.NewMemo(func() string { return state().order })
 	ordered := ui.NewMemoFunc(func() []config.Node {
-		nodes := m.nodes.Get()
-		d := make(map[string]int, len(nodes))
-		for _, n := range nodes {
-			d[n.Name] = n.Delay
-		}
-		names := group.Get().All
-		list := make([]config.Node, 0, len(names))
-		for _, name := range names {
-			if delay, ok := d[name]; ok {
-				list = append(list, config.Node{Name: name, Delay: delay})
-			}
-		}
-		pages.SortNodes(list, order.Get())
-		return list
+		return orderedMenuNodes(group().All, menuDelays(catalog()), order.Get())
 	}, config.SameNodes)
 	rows := ui.NewMemoFunc(func() []menuNode {
-		nodes, current := ordered.Get(), group.Get().Now
+		nodes, current := ordered.Get(), group().Now
 		filter := strings.ToLower(strings.TrimSpace(query.Get()))
 		list := make([]menuNode, 0, len(nodes))
 		for _, n := range nodes {
@@ -505,15 +520,14 @@ func (m *trayMenu) nodeList(tr locales.Messages, group *ui.Memo[config.Node]) {
 	list := ui.List(rows, func(n menuNode) string { return n.name }, func(n menuNode, _ ui.ListRow) {
 		label := config.NodeLabel(n.name)
 		b := menuRow(tr.Select()+label, func() {
-			a := m.a
-			g := group.Peek()
+			g := group()
 			node := a.Status.Find(n.name)
 			if !strings.EqualFold(g.Type, "selector") {
 				ui.Current().AddToast(ui.Toast{Title: tr.TheCoreSelectsThisGroupAutomatically(), Timeout: 2 * time.Second})
 				return
 			}
 			a.TrayAction(func() { a.SelectNode(g, node) })
-		}).Style(s.Width(s.Fill), s.Height(30), s.Gap(7)).Disabled(func() bool { return n.delay < 0 || m.state.Get().busy }).DimDisabled(false)
+		}).Style(s.Width(s.Fill), s.Height(30), s.Gap(7)).Disabled(func() bool { return n.delay < 0 || state().busy }).DimDisabled(false)
 		fg := widgets.Ink
 		if n.selected {
 			b.Style(s.Background(widgets.Mint), s.Hover())

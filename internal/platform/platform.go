@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 )
@@ -43,6 +44,17 @@ func AtomicWrite(path string, data []byte) error {
 }
 
 var ErrAdminCanceled = errors.New("已取消管理员授权，虚拟网卡未开启")
+
+const TUNSessionFlag = "--tun-session"
+
+// A Linux authorization session owns at most one core. Its control channel
+// lives only while TUN is enabled, including across core restarts.
+type PreparedCore struct {
+	Start   func([]byte) (io.ReadCloser, error)
+	Stop    func()
+	SyncDNS func(bool) error
+	Close   func()
+}
 
 type ProxyOptions struct {
 	Enabled               bool

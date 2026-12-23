@@ -12,7 +12,9 @@ import (
 	"net/url"
 	"os/exec"
 	"regexp"
+	"runtime"
 	"sync"
+	"syscall"
 	"time"
 
 	"clash-moon/internal/config"
@@ -20,7 +22,7 @@ import (
 
 type Process struct {
 	Addr, Secret string
-	Cmd          *exec.Cmd
+	Cmd          *exec.Cmd // nil when the Linux TUN session owns the child
 	Release      func()
 	Done         chan struct{}
 }
@@ -77,6 +79,19 @@ func (p *Process) Stop() {
 	if p == nil {
 		return
 	}
+	if p.Cmd == nil {
+		p.Release()
+		<-p.Done
+		return
+	}
+	if runtime.GOOS == "linux" && p.Cmd.Process.Signal(syscall.SIGTERM) == nil {
+		select {
+		case <-p.Done:
+			p.Release()
+			return
+		case <-time.After(3 * time.Second):
+		}
+	}
 	_ = p.Cmd.Process.Kill()
 	<-p.Done
 	p.Release()
@@ -92,6 +107,11 @@ func (p *Process) Verify(w config.Workspace) error {
 	}
 	if cfg.Tun.Enable != w.Enabled[config.TUN] {
 		return errors.New("虚拟网卡状态与设置不一致，请检查权限")
+	}
+	if runtime.GOOS == "linux" && cfg.Tun.Enable {
+		if _, err := net.InterfaceByName(w.Forms[config.TUN]["name"]); err != nil {
+			return errors.New("虚拟网卡状态与设置不一致，请检查权限")
+		}
 	}
 	for _, name := range []string{"mixed", "socks", "http"} {
 		k := w.Forms[config.Kernel]
