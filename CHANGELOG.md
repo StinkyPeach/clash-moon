@@ -1,5 +1,11 @@
 # Clash Moon 更新日志
 
+## 0.2.1-beta.1
+
+### 新功能
+
+- 新增 macOS 平台，支持 Intel 和 Apple Silicon。
+
 ## 0.2.0
 
 ### 新功能
