@@ -23,6 +23,8 @@ const version = "v1.19.33"
 
 // SHA-256 of the official archives for this tag, keyed by the target, not the build host.
 var archives = map[string]string{
+	"darwin/amd64":  "eefe967b74312f70b64efa0dfa54929d00c7af8e94416e1b12df09863a40f35b",
+	"darwin/arm64":  "060b64b0f2c9a310831db0fe4adb2878de67bfa606c311813c1f13966aa504b6",
 	"windows/amd64": "7aaf636a4f2172dcd8ec34ac4f52797b059195e5afd6409508c963e545f8864d",
 	"windows/arm64": "a2a26869a14634c49f3fbcecc593b498ed8591fbdd7616b24475b3d60b148da3",
 	"windows/386":   "0dd2bed117fe286ba0ba5b82d1ef1dbdff1fd9872c544541bbe01fa03a1a356e",
@@ -79,7 +81,7 @@ func bundle(target string) error {
 		if err := platform.AtomicWrite(path, content); err != nil {
 			return err
 		}
-		if goos == "linux" {
+		if goos != "windows" {
 			mode := os.FileMode(0644)
 			if file == name {
 				mode = 0755

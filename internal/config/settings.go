@@ -6,6 +6,7 @@ import (
 	"net/netip"
 	"net/url"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -76,11 +77,18 @@ func AddDefaults(a []string) []string {
 
 const PAC = "function FindProxyForURL(url, host) {\n  return \"PROXY 127.0.0.1:%mixed-port%; SOCKS5 127.0.0.1:%mixed-port%; DIRECT;\";\n}"
 
+func DefaultTUNName() string {
+	if runtime.GOOS == "darwin" {
+		return "utun"
+	}
+	return "Mihomo"
+}
+
 func Defaults() Workspace {
 	resolvers := "https://doh.pub/dns-query\nhttps://dns.alidns.com/dns-query"
 	return Workspace{Mode: "规则", Enabled: map[string]bool{Sniff: true}, Forms: map[string]Fields{
 		System: {"host": "127.0.0.1", "mode": "手动", "pac": PAC, "bypass": strings.Join(Standard(), "\n")},
-		TUN:    {"stack": "Mixed", "name": "Mihomo", "autoRoute": "1", "autoInterface": "1", "mtu": "1500", "dns": "any:53"},
+		TUN:    {"stack": "Mixed", "name": DefaultTUNName(), "autoRoute": "1", "autoInterface": "1", "mtu": "1500", "dns": "any:53"},
 		DNS:    {"mode": "虚假 IP", "range": "198.18.0.1/16", "filter": "黑名单", "domains": "*\n+.lan\n+.local\ntime.*.com\nntp.*.com\n+.market.xiaomi.com", "bootstrap": "tls://223.5.5.5", "proxy": resolvers, "servers": resolvers, "geo": "1", "country": "CN", "cidrs": "240.0.0.0/4\n0.0.0.0/32", "fallbackDomains": "+.google.com\n+.facebook.com\n+.youtube.com"},
 		Sniff:  {"mapped": "1", "unmapped": "1", "http": "80,443", "tls": "443", "skip": "+.push.apple.com", "skipDest": "91.105.192.0/23\n91.108.4.0/22\n91.108.8.0/21\n91.108.16.0/21\n91.108.56.0/22\n95.161.64.0/20\n149.154.160.0/20\n185.76.151.0/24\n2001:67c:4e8::/48\n2001:b28:f23c::/47\n2001:b28:f23f::/48\n2a0a:f280:203::/48"},
 		Kernel: {"mixedOn": "1", "socksOn": "1", "httpOn": "1", "mixed": "7890", "socks": "7891", "http": "7892", "ipv6": "1", "allow": "0.0.0.0/0\n::/0", "skip": "127.0.0.1/32\n::1/128", "rtt": "1", "rememberNode": "1", "fakeIP": "1", "days": "7", "size": "10", "level": "信息", "process": "自动"},
@@ -151,6 +159,12 @@ func Validate(page string, f Fields) (string, string) {
 			}
 		}
 	case TUN:
+		if runtime.GOOS == "darwin" && f["name"] != "Mihomo" && f["name"] != "utun" {
+			index, err := strconv.ParseUint(strings.TrimPrefix(f["name"], "utun"), 10, 16)
+			if err != nil || f["name"] != fmt.Sprintf("utun%d", index) {
+				return "name", "请填写有效的网卡名称"
+			}
+		}
 		if strings.TrimSpace(f["name"]) == "" || len([]rune(f["name"])) > 128 || strings.ContainsAny(f["name"], "\\/:*?\"<>|") {
 			return "name", "请填写有效的网卡名称"
 		}

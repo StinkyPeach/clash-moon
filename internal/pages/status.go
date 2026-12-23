@@ -85,6 +85,8 @@ func statusMessage(s string) string {
 }
 
 var statusLabels = map[string]func(locales.Messages) string{
+	"无法读写 macOS 系统代理，请检查网络服务和授权":         locales.Messages.MacProxySession,
+	"无法创建 macOS 虚拟网卡，请检查授权和网卡名称":         locales.Messages.MacTunSession,
 	"无法读写 GNOME 系统代理，请检查桌面会话和 GSettings": locales.Messages.LinuxProxySession,
 	"虚拟网卡 DNS 接管失败，请检查 systemd-resolved": locales.Messages.LinuxTunDns,
 	"无法访问 /dev/net/tun，请检查 TUN 设备":       locales.Messages.LinuxTunDevice,

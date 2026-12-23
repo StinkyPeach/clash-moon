@@ -61,10 +61,24 @@ func (e *Engine) commit(next config.Workspace, kind, replacedID string) error {
 			return err
 		}
 	}
-	// On Linux network capabilities belong to the core process. Replacing
-	// it on both transitions also drops all extra privileges on disable.
+	// Unix TUN sessions pass capabilities (Linux) or an open utun (macOS)
+	// at exec time. A replacement drops that access when TUN is disabled.
 	if runtime.GOOS == "linux" && kind == config.TUN && next.Enabled[config.TUN] != old.Enabled[config.TUN] {
 		kind = config.Kernel
+	}
+	if runtime.GOOS == "darwin" && (old.Enabled[config.TUN] || next.Enabled[config.TUN]) {
+		// A replacement listener cannot reopen an inherited utun descriptor.
+		// Ordinary rule, DNS and subscription changes can still use hot reload.
+		switch kind {
+		case config.TUN:
+			if old.Enabled[config.TUN] != next.Enabled[config.TUN] || !maps.Equal(old.Forms[config.TUN], next.Forms[config.TUN]) {
+				kind = config.Kernel
+			}
+		case config.DNS, config.Subs:
+			if tunRange(old) != tunRange(next) {
+				kind = config.Kernel
+			}
+		}
 	}
 	apply := func(w config.Workspace) error {
 		switch kind {
@@ -128,6 +142,15 @@ func (e *Engine) commit(next config.Workspace, kind, replacedID string) error {
 		e.logDay = ""
 	}
 	return nil
+}
+
+func tunRange(w config.Workspace) string {
+	cfg, _ := config.Configuration(w, "", "")
+	dns, _ := cfg["dns"].(config.Doc)
+	if r, _ := dns["fake-ip-range"].(string); r != "" {
+		return r
+	}
+	return "198.18.0.1/16"
 }
 
 func (e *Engine) Save(key string, f config.Fields) error {

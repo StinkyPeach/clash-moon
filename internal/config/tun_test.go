@@ -35,10 +35,14 @@ func TestTUNDNS(t *testing.T) {
 				t.Fatal(err)
 			}
 			tun, _ := cfg["tun"].(Doc)
-			if (tun["dns-mode"] == "disabled") != (runtime.GOOS == "linux" && tc.enabled) {
+			managedOS := runtime.GOOS == "linux" || runtime.GOOS == "darwin"
+			if (tun["dns-mode"] == "disabled") != (managedOS && tc.enabled) {
 				t.Fatalf("unexpected tun: %v", tun)
 			}
-			if runtime.GOOS != "linux" || !tc.managed || tc.name == "with policy" {
+			if (tun["file-descriptor"] == 3) != (runtime.GOOS == "darwin" && tc.enabled) {
+				t.Fatalf("unexpected inherited TUN descriptor: %v", tun)
+			}
+			if !managedOS || !tc.managed || tc.name == "with policy" {
 				if !reflect.DeepEqual(cfg["dns"], original["dns"]) {
 					t.Fatalf("subscription DNS was changed: %v", cfg["dns"])
 				}

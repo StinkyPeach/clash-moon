@@ -15,6 +15,7 @@
 <p align="center">
   <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/Windows-x64%20%7C%20ARM64-10785F?labelColor=253D38" alt="Windows x64 / ARM64" /></a>
   <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/Linux-x64%20%7C%20ARM64-10785F?labelColor=253D38" alt="Linux x64 / ARM64" /></a>
+  <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/macOS%2013.0%2B-Intel%20%7C%20Apple%20Silicon-10785F?labelColor=253D38" alt="macOS 13.0+ Intel / Apple Silicon" /></a>
   <a href="https://github.com/egoist/mygo"><img src="https://img.shields.io/badge/Go-MyGo-10785F?labelColor=253D38" alt="Go · MyGo" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-10785F?labelColor=253D38" alt="GPL-3.0" /></a>
 </p>
@@ -47,11 +48,11 @@
 
 ## Platform support
 
-| Platform | Development status | x64 | ARM64 | Packages |
-| :--- | :---: | :---: | :---: | :--- |
-| **Windows** | 🟢 Complete | ✅ | ✅ | Installer (`.exe`) · Portable (`.zip`) |
-| **Linux** | 🟢 Complete | ✅ | ✅ | `.deb` · `.rpm` · `.tar.gz` |
-| **macOS** | 🟡 In development | — | — | — |
+| Platform | Development status | x64 | ARM64 | Packages | Notes |
+| :--- | :---: | :---: | :---: | :--- | :--- |
+| **Windows** | 🟢 Complete | ✅ | ✅ | Installer (`.exe`) · Portable (`.zip`) | — |
+| **Linux** | 🟢 Complete | ✅ | ✅ | `.deb` · `.rpm` · `.tar.gz` | — |
+| **macOS** | 🟡 Preview | ✅ | ✅ | `.dmg` | macOS 13.0 or later |
 
 > **Package labels**　x64 → `amd64` / `x86_64`　·　ARM64 → `arm64` / `aarch64`
 
@@ -65,8 +66,9 @@ Download the [release](https://github.com/StinkyPeach/clash-moon/releases/latest
 | Windows | Portable · `clash-moon-<version>-windows-<arch>-portable.zip` | Extract the ZIP and run `clash-moon.exe`. |
 | Linux | `.deb` · `.rpm` | Install and update with your package manager. |
 | Linux | `clash-moon-<version>-linux-<arch>.tar.gz` | Extract into a writable directory and run `./clash-moon`. |
+| macOS| `clash-moon-<version>-<arch>.dmg` | Open the DMG and drag `clash-moon.app` to Applications. |
 
-Windows and Linux builds support signed in-app updates. DEB and RPM installations request system authorization through Polkit before installing the verified package.
+Windows, Linux and macOS builds support signed in-app updates. DEB and RPM installations request system authorization through Polkit before installing the verified package.
 
 Stable builds receive newer stable releases only. Alpha, beta and RC builds also receive newer prereleases. Once you install a stable release, updates follow the stable channel.
 

@@ -2,6 +2,7 @@ package app
 
 import (
 	"cmp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -70,6 +71,12 @@ func (a *Host) toggleMenu() {
 	placement := mygo.PlacementTopStart
 	if left {
 		placement = mygo.PlacementTopEnd
+	}
+	if runtime.GOOS == "darwin" {
+		placement = mygo.PlacementBottomStart
+		if left {
+			placement = mygo.PlacementBottomEnd
+		}
 	}
 	m := &trayMenu{a: a, left: left}
 	a.menu = m

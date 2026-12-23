@@ -281,12 +281,12 @@ func (e *Engine) bootPrepared(w config.Workspace) (err error) {
 		default:
 		}
 		if p.Get("/version", &version) == nil && version.Version != "" {
-			// On Linux the controller may already reply while Mihomo is
+			// On Unix the controller may already reply while Mihomo is
 			// still creating the TUN interface and binding proxy ports.
 			if err = p.Verify(w); err == nil {
 				break
 			}
-			if runtime.GOOS != "linux" || time.Now().After(end) {
+			if (runtime.GOOS != "linux" && runtime.GOOS != "darwin") || time.Now().After(end) {
 				return err
 			}
 		}

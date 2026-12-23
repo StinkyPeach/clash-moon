@@ -47,7 +47,7 @@ var ErrAdminCanceled = errors.New("已取消管理员授权，虚拟网卡未开
 
 const TUNSessionFlag = "--tun-session"
 
-// A Linux authorization session owns at most one core. Its control channel
+// A TUN authorization session owns at most one core. Its control channel
 // lives only while TUN is enabled, including across core restarts.
 type PreparedCore struct {
 	Start   func([]byte) (io.ReadCloser, error)
