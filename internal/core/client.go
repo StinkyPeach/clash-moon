@@ -32,6 +32,10 @@ var private = regexp.MustCompile(`(?i)(?:https?|ss|vmess|vless|trojan)://[^\s"]+
 func Scrub(s string) string { return private.ReplaceAllString(s, "[已隐藏]") }
 
 func (p *Process) Request(method, path string, in, out any, timeout time.Duration) error {
+	return p.request(context.Background(), method, path, in, out, timeout)
+}
+
+func (p *Process) request(ctx context.Context, method, path string, in, out any, timeout time.Duration) error {
 	if p == nil {
 		return errors.New("内核未就绪，请重启内核")
 	}
@@ -43,7 +47,7 @@ func (p *Process) Request(method, path string, in, out any, timeout time.Duratio
 		}
 		body = bytes.NewReader(b)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, method, "http://"+p.Addr+path, body)
 	if err != nil {
@@ -68,7 +72,11 @@ func (p *Process) Request(method, path string, in, out any, timeout time.Duratio
 }
 
 func (p *Process) Get(path string, out any) error {
-	return p.Request("GET", path, nil, out, 2500*time.Millisecond)
+	return p.get(context.Background(), path, out)
+}
+
+func (p *Process) get(ctx context.Context, path string, out any) error {
+	return p.request(ctx, "GET", path, nil, out, 2500*time.Millisecond)
 }
 
 func (p *Process) Set(method, path string, in any) error {
@@ -97,12 +105,12 @@ func (p *Process) Stop() {
 	p.Release()
 }
 
-func (p *Process) Verify(w config.Workspace) error {
+func (p *Process) verify(ctx context.Context, w config.Workspace) error {
 	var cfg struct {
 		Tun  struct{ Enable bool }
 		Mode string
 	}
-	if err := p.Get("/configs", &cfg); err != nil {
+	if err := p.get(ctx, "/configs", &cfg); err != nil {
 		return err
 	}
 	if cfg.Tun.Enable != w.Enabled[config.TUN] {
@@ -113,10 +121,11 @@ func (p *Process) Verify(w config.Workspace) error {
 			return errors.New("虚拟网卡状态与设置不一致，请检查权限")
 		}
 	}
+	dialer := net.Dialer{Timeout: time.Second}
 	for _, name := range []string{"mixed", "socks", "http"} {
 		k := w.Forms[config.Kernel]
 		if k.On(name + "On") {
-			conn, err := net.DialTimeout("tcp", "127.0.0.1:"+k[name], time.Second)
+			conn, err := dialer.DialContext(ctx, "tcp", "127.0.0.1:"+k[name])
 			if err != nil {
 				return fmt.Errorf("端口 %s 启动失败", k[name])
 			}
