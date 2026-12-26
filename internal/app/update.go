@@ -30,7 +30,7 @@ import (
 )
 
 type releaseFeed struct {
-	Name, Identifier, Version string
+	Slug, Identifier, Version string
 	Updates                   struct {
 		GitHub    string
 		PublicKey []byte
@@ -231,7 +231,7 @@ func (f *releaseFeed) check(ctx context.Context, proxy string) (*pages.Release, 
 		if !mygo.Updater.Enabled() {
 			return rel, nil
 		}
-		if p.Size <= 0 || p.Size > 1<<30 || p.URL != base+f.Name+"-"+best+"-"+f.target+".tar.gz" {
+		if p.Size <= 0 || p.Size > 1<<30 || p.URL != base+f.Slug+"-"+best+"-"+f.target+".tar.gz" {
 			return nil, errors.New("invalid GitHub release manifest")
 		}
 		p.path = filepath.Join(f.dir, best, "update.tar.gz")

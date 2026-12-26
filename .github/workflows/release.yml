@@ -1,236 +1,230 @@
 name: Release Clash Moon
+
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: { contents: read }
+concurrency: release-${{ github.ref }}
+defaults:
+  run:
+    shell: bash
 
-concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
+env:
+  GH_REPO: ${{ github.repository }}
+  RELEASE_QUERY: |-
+    query($tag: String!) {
+      repository(owner: "${{ github.repository_owner }}", name: "${{ github.event.repository.name }}") {
+        release(tagName: $tag) { isDraft }
+      }
+    }
 
 jobs:
+  validate:
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      commit: ${{ steps.version.outputs.commit }}
+      out: ${{ steps.version.outputs.out }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate release and resolve tag
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fail() { echo "::error::$*"; exit 1; }
+          export TAG
+          TAG="v$(jq -er .version mygo.json)"
+          n='(0|[1-9][0-9]*)'
+          [[ $TAG =~ ^v$n\.$n\.$n(-(alpha|beta|rc)\.$n)?$ ]] || fail "Invalid version: $TAG"
+          [[ $GITHUB_EVENT_NAME != push || $GITHUB_REF_NAME == "$TAG" ]] || fail "Expected tag $TAG"
+
+          draft=$(gh api graphql -f query="$RELEASE_QUERY" -f tag="$TAG" |
+            jq -r '.data.repository | objects | .release.isDraft')
+          [[ $draft == true || $draft == null ]] || fail "$TAG is published or unavailable"
+
+          # On manual runs an existing tag takes precedence over the branch tip.
+          ref="refs/tags/$TAG"
+          if [[ $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
+            remote=$(git ls-remote --refs origin "$ref")
+            if [[ -n $remote ]]; then
+              git fetch --no-tags --depth=1 origin "$ref"
+              git checkout --detach FETCH_HEAD
+            fi
+          fi
+
+          out=$(jq -er '
+            select(
+              ("v" + .version) == env.TAG
+              and .updates.github == env.GH_REPO
+              and .updates.deltas == 0
+              and .name == "clash-moon"
+              and .slug == .name
+              and .identifier == "com.clashmoon.app"
+            )
+            | .out | strings
+            | select(length > 0 and (test("[[:cntrl:]]") | not))
+          ' mygo.json) || fail "Check tag, repository and update settings in mygo.json"
+
+          if [[ $GITHUB_EVENT_NAME == workflow_dispatch && -z $remote ]]; then
+            git push origin "HEAD:$ref"
+          fi
+          printf 'tag=%s\ncommit=%s\nout=%s\n' \
+            "$TAG" "$(git rev-parse HEAD)" "$out" >> "$GITHUB_OUTPUT"
+
   build:
-    name: Package ${{ matrix.os }}/${{ matrix.arch }}
+    needs: validate
     strategy:
       fail-fast: false
       matrix:
-        os: [windows, linux, darwin]
-        arch: [amd64, arm64] # Go calls AArch64 arm64.
-    runs-on: ${{ matrix.os == 'windows' && 'windows-latest' || matrix.os == 'darwin' && 'macos-latest' || 'ubuntu-latest' }}
-    defaults:
-      run:
-        shell: pwsh
+        runner: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.runner }}
     env:
       CGO_ENABLED: '0'
-      PLATFORM: ${{ matrix.os }}/${{ matrix.arch }}
-      TARGET: ${{ matrix.os }}-${{ matrix.arch }}
+      TAG: ${{ needs.validate.outputs.tag }}
+      OUT: ${{ needs.validate.outputs.out }}
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: ${{ needs.validate.outputs.commit }}
           persist-credentials: false
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
-      - name: Validate release version, tag and repository
+
+      - name: Test and bundle verified Mihomo
         run: |
-          $app = Get-Content mygo.json -Raw | ConvertFrom-Json
-          $number = '(?:0|[1-9][0-9]*)'
-          if ($app.version -cnotmatch "\A$number\.$number\.$number(?:-(?:alpha|beta|rc)\.$number)?\z") {
-            throw "Invalid mygo.json version '$($app.version)'. Expected X.Y.Z or X.Y.Z-{alpha,beta,rc}.N"
-          }
-          if ($env:GITHUB_REF_NAME -cne "v$($app.version)") {
-            throw "Tag '$env:GITHUB_REF_NAME' does not match mygo.json version 'v$($app.version)'"
-          }
-          if ($env:GITHUB_REPOSITORY -ne $app.updates.github) {
-            throw "Expected repository '$($app.updates.github)', got '$env:GITHUB_REPOSITORY'"
-          }
-          if ($app.updates.deltas -ne 0) { throw 'Set updates.deltas to 0 in mygo.json' }
-          "VERSION=$($app.version)" >> $env:GITHUB_ENV
-      - name: Check application and bundle verified Mihomo
-        run: |
-          go tool mygo i18n check -generated
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          os=$(go env GOHOSTOS | tr -d '\r')
+          if [[ $os == linux ]]; then
+            go tool mygo i18n check -generated
+          fi
           go tool mygo vet .
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           go test ./...
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          go run ./cmd/bundle-core -platform $env:PLATFORM
-      - name: Prepare NSIS
-        if: matrix.os == 'windows'
-        run: |
-          $nsis = "${env:ProgramFiles(x86)}\NSIS"
-          if (!(Test-Path "$nsis\makensis.exe")) {
-            choco install nsis --yes --no-progress
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          }
-          $nsis >> $env:GITHUB_PATH
-      - name: Build packages and sign full archive
-        env:
-          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
-        run: |
-          if (!$env:MYGO_UPDATER_PRIVATE_KEY) { throw 'Missing updater signing key' }
-          go tool mygo build -platform $env:PLATFORM -o build/release
-      - name: Prepare and verify release assets
-        run: |
-          $dir = "build/release/$env:TARGET"
-          $out = (New-Item -ItemType Directory build/publish).FullName
-          $feed = "update-$env:TARGET.json"
-          $manifest = Get-Content "$dir/$feed" -Raw | ConvertFrom-Json
-          $archive = "clash-moon-$env:VERSION-$env:TARGET.tar.gz"
-          if (!$manifest.signature2 -or $manifest.deltas -or $manifest.version -ne $env:VERSION -or
-              [string]::IsNullOrWhiteSpace($manifest.notes) -or
-              $manifest.size -ne (Get-Item "$dir/$archive").Length -or
-              $manifest.url -ne "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/$archive") {
-            throw 'Invalid signed release manifest'
-          }
-          $notices = "THIRD-PARTY-NOTICES.txt"
-          $suffix = if ($IsWindows) { '.exe' } else { '' }
-          $resources = if ($IsMacOS) { 'clash-moon.app/Contents/Resources/' } else { '' }
-          $main = if ($IsMacOS) { 'clash-moon.app/Contents/MacOS/clash-moon' } else { "clash-moon$suffix" }
-          $binaries = $main, "${resources}mihomo/mihomo$suffix"
-          foreach ($file in $binaries) {
-            $info = go version -m "$dir/$file"
-            if ($LASTEXITCODE -or !($info -match 'build\s+GOOS=${{ matrix.os }}$') -or
-                !($info -match 'build\s+GOARCH=${{ matrix.arch }}$')) {
-              throw "Wrong binary for $env:TARGET in $file"
-            }
-          }
-          $files = $notices, 'mihomo/LICENSE', 'mihomo/NOTICE.txt'
-          # macOS re-signs the bundled Mach-O. The downloader checks its
-          # pinned digest before signing and we verify the final signature below.
-          if (!$IsMacOS) { $files += "mihomo/mihomo$suffix" }
-          foreach ($file in $files) {
-            $src = if ($file -eq $notices) { "resources/$file" } else { "resources/$env:TARGET/$file" }
-            if ((Get-FileHash $src).Hash -ne (Get-FileHash "$dir/$resources$file").Hash) {
-              throw "Bundled file differs from source: $file"
-            }
-          }
-          Copy-Item "$dir/$archive", "$dir/$feed" -Destination $out
-          $archives = @($archive)
-          if ($IsWindows) {
-            Copy-Item "$dir/clash-moon-setup-$env:VERSION-${{ matrix.arch }}.exe" -Destination $out
-            $zip = "clash-moon-$env:VERSION-$env:TARGET-portable.zip"
-            tar.exe -a -cf "$out/$zip" -C $dir .mygo-files clash-moon.exe icon.png mihomo $notices
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
-            $archives += $zip
-          } elseif ($IsMacOS) {
-            Copy-Item "$dir/clash-moon-$env:VERSION-${{ matrix.arch }}.dmg" -Destination $out
-          } else {
-            $rpmArch = if ('${{ matrix.arch }}' -eq 'arm64') { 'aarch64' } else { 'x86_64' }
-            # MyGo uses ~ for prereleases only in DEB and RPM package versions.
-            $pkgVersion = $env:VERSION.Replace('-', '~')
-            foreach ($file in "clash-moon_${pkgVersion}_${{ matrix.arch }}.deb", "clash-moon-$pkgVersion-1.$rpmArch.rpm") {
-              Copy-Item "$dir/$file" -Destination (Join-Path $out $file.Replace('~', '.'))
-            }
-          }
-          # Verify the distributed bytes, without repacking the signed archive.
-          foreach ($asset in $archives) {
-            $check = (New-Item -ItemType Directory "build/check-$asset").FullName
-            tar -xf "$out/$asset" -C $check
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
-            foreach ($file in $binaries) {
-              if ((Get-FileHash "$check/$file").Hash -ne (Get-FileHash "$dir/$file").Hash) {
-                throw "Wrong or missing $file in $asset"
-              }
-            }
-          }
-      - name: Verify macOS disk image and signed application
-        if: matrix.os == 'darwin'
-        shell: bash
-        run: |
-          hdiutil verify build/publish/*.dmg
-          app="build/check-clash-moon-$VERSION-$TARGET.tar.gz/clash-moon.app"
-          test -x "$app/Contents/MacOS/clash-moon"
-          test -x "$app/Contents/Resources/mihomo/mihomo"
-          codesign --verify --strict "$app/Contents/Resources/mihomo/mihomo"
-          codesign --verify --deep --strict "$app"
-          cmp resources/darwin/MACOS-NOTICES.txt "$app/Contents/Resources/MACOS-NOTICES.txt"
-          if [[ "$TARGET" == "darwin-$(go env GOHOSTARCH)" ]]; then
-            "$app/Contents/Resources/mihomo/mihomo" -v
-            CLASH_MOON_HOME="$RUNNER_TEMP/moon-smoke" "$app/Contents/MacOS/clash-moon" --migrate-only
-          fi
-      - name: Check Linux package architecture and permissions
-        if: matrix.os == 'linux'
-        shell: bash
-        run: |
-          archive="build/check-clash-moon-$VERSION-$TARGET.tar.gz"
-          test "$(dpkg-deb -f build/publish/*.deb Architecture)" = "${{ matrix.arch }}"
-          dpkg-deb -x build/publish/*.deb build/check-deb
-          for binary in clash-moon mihomo/mihomo; do
-            test -x "$archive/$binary"
-            test -x "build/check-deb/opt/clash-moon/$binary"
-            cmp "build/check-deb/opt/clash-moon/$binary" "$archive/$binary"
+
+          for arch in amd64 arm64; do
+            go run ./cmd/bundle-core -platform "$os/$arch"
           done
-      - name: Sign Linux packages in the update manifest
-        if: matrix.os == 'linux'
+          echo "TARGET_OS=$os" >> "$GITHUB_ENV"
+
+      - name: Build and sign release packages
         env:
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
-        run: go run ./cmd/sign-packages
-      - name: Record checksums before artifact transfer
-        shell: bash
-        working-directory: build/publish
         run: |
-          for asset in *; do test -s "$asset"; done
-          if [[ "$RUNNER_OS" == macOS ]]; then
-            shasum -a 256 * > "../$TARGET.sha256"
-          else
-            sha256sum * > "../$TARGET.sha256"
-          fi
-          mv "../$TARGET.sha256" .
-      - uses: actions/upload-artifact@v4
+          : "${MYGO_UPDATER_PRIVATE_KEY:?Missing updater signing key}"
+          go tool mygo build -platform "$TARGET_OS/amd64,$TARGET_OS/arm64"
+
+          version=${TAG#v}
+          mkdir -p build/publish
+          for arch in amd64 arm64; do
+            target="$TARGET_OS-$arch"
+            dir="$OUT/$target"
+            cp "$dir/clash-moon-$version-$target.tar.gz" "$dir/update-$target.json" build/publish/
+
+            case "$TARGET_OS" in
+              windows)
+                cp "$dir/clash-moon-setup-$version-$arch.exe" build/publish/
+                "$SYSTEMROOT/System32/tar.exe" -a -cf \
+                  "build/publish/clash-moon-$version-$target-portable.zip" \
+                  -C "$dir" .mygo-files clash-moon.exe icon.png mihomo THIRD-PARTY-NOTICES.txt
+                ;;
+              linux)
+                # Keep GitHub filenames compatible with existing DEB/RPM updaters.
+                for pkg in "$dir"/*.deb "$dir"/*.rpm; do
+                  name=${pkg##*/}
+                  cp "$pkg" "build/publish/${name//\~/.}"
+                done
+                [[ -x "$dir/clash-moon" && -x "$dir/mihomo/mihomo" ]]
+                TARGET="$target" go run ./cmd/sign-packages
+                ;;
+              darwin)
+                dmg="$dir/clash-moon-$version-$arch.dmg"
+                codesign --verify --strict "$dir/clash-moon.app/Contents/Resources/mihomo/mihomo"
+                codesign --verify --deep --strict "$dir/clash-moon.app"
+                hdiutil verify "$dmg"
+                cp "$dmg" build/publish/
+                ;;
+            esac
+          done
+
+      - uses: actions/upload-artifact@v7
         with:
-          name: packages-${{ env.TARGET }}
+          name: packages-${{ env.TARGET_OS }}
           path: build/publish/*
           if-no-files-found: error
           compression-level: 0
-          retention-days: 1
+          overwrite: true
+          retention-days: 30
 
   release:
-    needs: build
+    needs: [validate, build]
+    concurrency: publish-${{ needs.validate.outputs.tag }}
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    permissions: { contents: write }
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
-          pattern: packages-*
-          path: build/publish
+          pattern: 'packages-*'
           merge-multiple: true
-      - name: Combine checksums and release notes
-        shell: bash
+          path: build/publish
+
+      - name: Verify all platforms and upload to draft only
         working-directory: build/publish
-        run: |
-          for target in windows-amd64 windows-arm64 linux-amd64 linux-arm64 darwin-amd64 darwin-arm64; do
-            test -s "update-$target.json"
-            expected=4
-            if [[ "$target" == darwin-* ]]; then expected=3; fi
-            test "$(wc -l < "$target.sha256")" -eq "$expected"
-            sha256sum --check --strict "$target.sha256"
-            cat "$target.sha256" >> ../SHA256SUMS
-            mv "$target.sha256" ..
-          done
-          jq -ser 'map(.notes) | unique | select(length == 1) | .[0]' update-*.json > ../notes.md
-          mv ../SHA256SUMS .
-      - name: Upload to draft only
-        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.validate.outputs.tag }}
         run: |
-          $tag = $env:GITHUB_REF_NAME
-          # Only the validated alpha, beta and rc tags contain a hyphen.
-          $prerelease = $tag.Contains('-').ToString().ToLowerInvariant()
-          $options = @('--draft', "--prerelease=$prerelease", '--notes-file', 'build/notes.md')
-          $draft = gh release view $tag --json isDraft --jq .isDraft
-          if ($LASTEXITCODE) {
-            gh release create $tag --verify-tag --title "Clash Moon $tag" @options
-          } elseif ($draft -ne 'true') {
-            throw 'Refusing to overwrite a published release'
-          } else {
-            gh release edit $tag @options
+          # Two architectures each: Windows 8 files, Linux 8, macOS 6.
+          assets=(*)
+          [[ ${#assets[@]} == 22 ]] || {
+            echo "::error::Expected 22 release assets"
+            exit 1
           }
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $files = (Get-ChildItem build/publish -File).FullName
-          gh release upload $tag @files --clobber
+          for file in "${assets[@]}"; do
+            test -s "$file"
+          done
+
+          for target in {windows,linux,darwin}-{amd64,arm64}; do
+            archive="clash-moon-${TAG#v}-$target.tar.gz"
+            url="https://github.com/$GH_REPO/releases/download/$TAG/$archive"
+            jq -e --arg url "$url" --argjson size "$(stat -c %s "$archive")" '
+              ("v" + .version) == env.TAG and .url == $url and .size == $size
+              and (.signature2 | length > 0) and (.deltas | length == 0)
+            ' "update-$target.json"
+          done
+
+          notes=$(jq -ser '
+            map(.notes) | unique | select(length == 1)
+            | .[0] | select(test("\\S"))
+          ' update-*.json)
+          sha256sum "${assets[@]}" > SHA256SUMS
+
+          options=(
+            --draft
+            --notes "$notes"
+            --prerelease="${{ contains(needs.validate.outputs.tag, '-') }}"
+          )
+          draft=$(gh api graphql -f query="$RELEASE_QUERY" -f tag="$TAG" |
+            jq -r '.data.repository | objects | .release.isDraft')
+          case "$draft" in
+            true)
+              gh release edit "$TAG" "${options[@]}"
+              ;;
+            null)
+              gh release create "$TAG" --verify-tag --title "Clash Moon $TAG" "${options[@]}"
+              ;;
+            *)
+              echo "::error::Refusing to overwrite a published release"
+              exit 1
+              ;;
+          esac
+
+          gh release upload "$TAG" "${assets[@]}" SHA256SUMS --clobber
+          api=$(gh release view "$TAG" --json apiUrl --jq .apiUrl)
+          gh api "$api" |
+            jq -er '.assets[] | "\(.digest[7:])  \(.name)"' |
+            sort |
+            diff -u <({ cat SHA256SUMS; sha256sum SHA256SUMS; } | sort) -

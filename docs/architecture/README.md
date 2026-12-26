@@ -40,6 +40,17 @@ MyGo 在 UI 线程构建界面。后台任务通过 `Window.Update` 发布结果
 
 ## 构建与资源
 
+根配置中的 `name` 和 `slug` 均为 `clash-moon`。Linux 桌面条目和可执行文件沿用这个名称，Windows 和 macOS 的显示名为 `Clash Moon`。
+
+本地和发布工作流均使用 MyGo 直接打包。以 Linux 为例，已准备好对应架构的 Mihomo 时可跳过前两步。
+
+```sh
+go run ./cmd/bundle-core -platform linux/amd64
+go run ./cmd/bundle-core -platform linux/arm64
+go tool mygo build -platform linux/amd64,linux/arm64 -o build/release
+```
+
+单架构可指定 `-platform linux/amd64` 或 `-platform linux/arm64`。正式发行使用对应系统的构建机，确保文件执行权限及平台签名正确。
+
 - 更换打包图标 `resources/icon.png` 时，同步替换 128 × 128 的运行图标 `internal/assets/runtime-icon.png`。字体、运行图标、SVG 和图标表由 [assets.go](../../internal/assets/assets.go) 嵌入。
 - `resources` 保存打包图标、许可文件和各平台的 Mihomo。开发缓存位于 `.mygo`，构建输出位于 `build`。
-- 在根目录依次执行 `go build ./...`、`go vet ./...` 和 `go tool mygo vet .`。历史内存分析见 [performance](../performance)。
