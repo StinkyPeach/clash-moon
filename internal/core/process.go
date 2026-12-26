@@ -11,7 +11,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -272,28 +271,10 @@ func (e *Engine) bootPrepared(w config.Workspace) (err error) {
 			stream.Close()
 		}
 	}()
-	var version struct{ Version string }
-	for end := time.Now().Add(12 * time.Second); ; {
-		select {
-		case <-p.Done:
-			e.drain()
-			return errors.New("内核启动失败，请查看实时日志")
-		default:
-		}
-		if p.Get("/version", &version) == nil && version.Version != "" {
-			// On Unix the controller may already reply while Mihomo is
-			// still creating the TUN interface and binding proxy ports.
-			if err = p.Verify(w); err == nil {
-				break
-			}
-			if (runtime.GOOS != "linux" && runtime.GOOS != "darwin") || time.Now().After(end) {
-				return err
-			}
-		}
-		if time.Now().After(end) {
-			return errors.New("内核未响应，请检查配置后重试")
-		}
-		time.Sleep(70 * time.Millisecond)
+	version, err := p.waitReady(w, 12*time.Second)
+	if err != nil {
+		e.drain()
+		return err
 	}
 	if err = e.syncDNS(w); err != nil {
 		return err
@@ -307,11 +288,41 @@ func (e *Engine) bootPrepared(w config.Workspace) (err error) {
 		}
 	}
 	e.state.Started = time.Now()
-	e.state.Version = version.Version
+	e.state.Version = version
 	e.state.Fault = ""
 	e.updateRouting(w)
-	e.emit("INFO", "Mihomo "+version.Version+" 已启动")
+	e.emit("INFO", "Mihomo "+version+" 已启动")
 	return nil
+}
+
+// The controller can answer before TUN and the proxy ports are ready,
+// including on Windows when relaunching immediately after an update.
+func (p *Process) waitReady(w config.Workspace, timeout time.Duration) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	probe := time.NewTimer(0)
+	defer probe.Stop()
+	lastErr := errors.New("内核未响应，请检查配置后重试")
+	for {
+		select {
+		case <-p.Done:
+			return "", errors.New("内核启动失败，请查看实时日志")
+		case <-ctx.Done():
+			return "", lastErr
+		case <-probe.C:
+		}
+		var version struct{ Version string }
+		if p.get(ctx, "/version", &version) == nil && version.Version != "" {
+			err := p.verify(ctx, w)
+			if err == nil {
+				return version.Version, nil
+			}
+			if ctx.Err() == nil {
+				lastErr = err
+			}
+		}
+		probe.Reset(70 * time.Millisecond)
+	}
 }
 
 func (e *Engine) reload(w config.Workspace) error {
@@ -327,7 +338,7 @@ func (e *Engine) reload(w config.Workspace) error {
 	if err = e.run.Set("PUT", "/configs?force=true", map[string]string{"payload": string(b)}); err != nil {
 		return err
 	}
-	if err = e.run.Verify(w); err != nil {
+	if err = e.run.verify(context.Background(), w); err != nil {
 		return err
 	}
 	if err = e.syncDNS(w); err != nil {
