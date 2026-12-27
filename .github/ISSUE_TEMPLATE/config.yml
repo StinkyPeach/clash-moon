@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "查看 Clash Moon 项目说明"
+    url: "https://github.com/StinkyPeach/clash-moon#readme"
+    about: "了解项目功能和使用方法，提交前可先查看 README。"
