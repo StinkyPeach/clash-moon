@@ -422,7 +422,7 @@ func releaseNotes(notes string) {
 		Extensions:         parser.ExtTagFilter,
 		PreserveLineBreaks: true,
 		WrapCode:           true,
-		OnLink:             func(string) {}, // Release notes are display-only.
+		OnLink:             func(string) bool { return true }, // Release notes are display-only.
 		Theme: &markdown.Theme{
 			Font: assets.Family(), FontSize: 13, LineHeight: 1.55,
 			Text: widgets.Ink, Muted: widgets.Muted, Link: widgets.Ink,
