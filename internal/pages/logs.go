@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"math"
 	"slices"
 
 	s "github.com/egoist/mygo/style"
@@ -19,9 +20,9 @@ func LogBar(a *State) {
 		widgets.Search("筛选日志", &a.Logs.LogSearch)
 		widgets.SelectBox("日志等级", &a.Logs.Level, []string{"调试", "信息", "警告", "错误", "致命"}, 100)
 		widgets.IconButton("logPin", tr.JumpToLatest(), func() {
-			if a.Logs.LogList != nil {
-				a.Logs.LogList.ScrollToEnd()
-			}
+			// The button refreshes the page before the next layout. Keep the
+			// request on the scroll state shared by the old and new lists.
+			a.scroll(config.Logs).ScrollTo(0, math.MaxFloat32)
 		})
 		widgets.IconButton("trash", tr.ClearLogs(), func() {
 			a.Confirm("清空日志", locales.Messages.ClearAllLogsInThisWindow, "清空", func() { a.Perform("日志已清空", func() error { return a.Engine.Clear(false) }, nil) })
@@ -81,6 +82,4 @@ func (a *State) renderLogs() {
 	if ui.Untrack(func() bool { return state.Y() >= state.MaxY()-1 }) {
 		list.FollowEnd()
 	}
-	a.Logs.LogList = list
-	ui.OnCleanup(func() { a.Logs.LogList = nil })
 }

@@ -173,7 +173,6 @@ type Connections struct {
 type Logs struct {
 	LogSearch string
 	Level     string
-	LogList   *ui.ListElement[int, int]
 }
 
 type Settings struct {
