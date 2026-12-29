@@ -25,6 +25,7 @@
     "webview": false
   },
   "macos": {
+    "icon": "resources/darwin/icon.icns",
     "minimumSystemVersion": "13.0",
     "formats": ["dmg"],
     "dmgTitle": "Clash Moon",

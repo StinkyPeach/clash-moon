@@ -18,7 +18,8 @@
 | 内核启动、控制接口、路由、流量和更新 | [core](../../internal/core) |
 | 配置模型、表单校验、订阅处理、SQLite 与 YAML | [config](../../internal/config) |
 | 系统代理、管理员重启、开机启动、进程管理与文件保护 | [platform](../../internal/platform) |
-| 界面语言、字体、图标与嵌入资源 | [locales](../../locales)、[assets](../../internal/assets) |
+| 界面语言、字体、SVG 与图标表 | [locales](../../locales)、[assets](../../internal/assets) |
+| 应用图标和托盘图标 | [resources](../../resources) |
 
 ## 窗口与页面
 
@@ -52,5 +53,6 @@ go tool mygo build -platform linux/amd64,linux/arm64 -o build/release
 
 单架构可指定 `-platform linux/amd64` 或 `-platform linux/arm64`。正式发行使用对应系统的构建机，确保文件执行权限及平台签名正确。
 
-- 更换打包图标 `resources/icon.png` 时，同步替换 128 × 128 的运行图标 `internal/assets/runtime-icon.png`。字体、运行图标、SVG 和图标表由 [assets.go](../../internal/assets/assets.go) 嵌入。
-- `resources` 保存打包图标、许可文件和各平台的 Mihomo。开发缓存位于 `.mygo`，构建输出位于 `build`。
+- 应用和托盘图标统一放在 [resources](../../resources)。更换 1024 × 1024 的 `icon.png` 时，同步更新带留白的 macOS 图标 `darwin/icon.icns` 和 128 × 128 的运行图标 `runtime-icon.png`。
+- [resources 包](../../resources/icons.go) 通过 `go:embed` 嵌入运行图标和当前平台的默认托盘图标。Windows 和 Linux 使用 `tray.png`，macOS 使用系统着色的 `darwin/tray-macos.png`。自定义托盘图标保留原色。
+- MyGo 通过 `icon` 和 `macos.icon` 读取打包图标。`resources/darwin/` 下的资源仅随 macOS 应用分发。许可文件和对应平台的 Mihomo 随应用分发。开发缓存位于 `.mygo`，构建输出位于 `build`。

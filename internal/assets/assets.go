@@ -8,10 +8,9 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-)
 
-//go:embed runtime-icon.png
-var IconPNG []byte
+	"clash-moon/resources"
+)
 
 //go:embed mountains.svg
 var art []byte
@@ -20,9 +19,10 @@ var art []byte
 var symbols []byte
 
 var (
-	Cat, _ = ui.DecodeImage(IconPNG)
-	Peaks  = ui.MustParseSVG(art)
-	Glyphs = map[string]*ui.SVG{}
+	Cat, _      = ui.DecodeImage(resources.IconPNG)
+	TrayIcon, _ = ui.DecodeImage(resources.TrayPNG)
+	Peaks       = ui.MustParseSVG(art)
+	Glyphs      = map[string]*ui.SVG{}
 )
 
 func init() {

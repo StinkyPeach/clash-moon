@@ -8,9 +8,9 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"clash-moon/internal/assets"
 	"clash-moon/internal/config"
 	"clash-moon/internal/pages"
+	"clash-moon/resources"
 )
 
 type Host struct {
@@ -89,7 +89,12 @@ func (a *Host) SyncDesktop() {
 		}
 	} else if a.Tray != nil || !time.Now().Before(a.retryTray) {
 		if a.Tray == nil {
-			opts := mygo.TrayOptions{Icon: assets.IconPNG, ToolTip: "Clash Moon"}
+			// Keep the tray available even if a saved custom image cannot load.
+			opts := mygo.TrayOptions{
+				Icon:           resources.TrayPNG,
+				IconIsTemplate: resources.TrayIsTemplate,
+				ToolTip:        "Clash Moon",
+			}
 			t, err := mygo.NewTray(opts)
 			if err != nil {
 				if a.retryTray.IsZero() {
@@ -107,15 +112,12 @@ func (a *Host) SyncDesktop() {
 				} else {
 					t.OnRightClick(a.toggleMenu)
 				}
-				a.TrayKey = "!"
+				a.TrayKey = ""
 			}
 		}
 		if a.Tray != nil && a.TrayKey != asset {
-			b, err := base64.StdEncoding.DecodeString(asset)
-			if len(b) == 0 || err != nil {
-				b = assets.IconPNG
-			}
-			if err = a.Tray.SetIcon(b, false); err != nil {
+			icon, template := trayIcon(asset)
+			if err := a.Tray.SetIcon(icon, template); err != nil {
 				a.Failure(err.Error())
 			}
 			a.TrayKey = asset
@@ -128,6 +130,16 @@ func (a *Host) SyncDesktop() {
 	if a.menu != nil {
 		a.menu.sync()
 	}
+}
+
+func trayIcon(asset string) ([]byte, bool) {
+	// Only the built-in macOS mask should be tinted by the system.
+	if asset != "" {
+		if b, err := base64.StdEncoding.DecodeString(asset); err == nil && len(b) > 0 {
+			return b, false
+		}
+	}
+	return resources.TrayPNG, resources.TrayIsTemplate
 }
 
 func trayName(proxy, tun bool) string {

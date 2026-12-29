@@ -102,7 +102,7 @@ func (a *State) renderSettings() {
 				states := []string{"默认图标", "系统代理", "虚拟网卡", "同时开启"}
 				v := states[a.Settings.IconState]
 				key := "icon." + v
-				img := assets.Cat
+				img := assets.TrayIcon
 				if data := f[key]; data != "" {
 					if a.Settings.Icons[data] == nil {
 						// Only the selected tray preview is visible.

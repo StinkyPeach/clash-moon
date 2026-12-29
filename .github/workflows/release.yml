@@ -129,7 +129,7 @@ jobs:
                 cp "$dir/clash-moon-setup-$version-$arch.exe" build/publish/
                 "$SYSTEMROOT/System32/tar.exe" -a -cf \
                   "build/publish/clash-moon-$version-$target-portable.zip" \
-                  -C "$dir" .mygo-files clash-moon.exe icon.png mihomo THIRD-PARTY-NOTICES.txt
+                  -C "$dir" .mygo-files clash-moon.exe mihomo THIRD-PARTY-NOTICES.txt
                 ;;
               linux)
                 # Keep GitHub filenames compatible with existing DEB/RPM updaters.
