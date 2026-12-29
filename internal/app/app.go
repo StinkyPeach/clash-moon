@@ -11,12 +11,12 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"clash-moon/internal/assets"
 	"clash-moon/internal/config"
 	"clash-moon/internal/core"
 	"clash-moon/internal/pages"
 	"clash-moon/internal/platform"
 	"clash-moon/locales"
+	"clash-moon/resources"
 )
 
 func Run(manifest []byte) {
@@ -172,7 +172,7 @@ func openWindow(a *Host, root, bin string) {
 		Content:  ui.View(func() { pages.Render(a.State) }),
 		StateKey: "clash-moon-1.1", BackgroundColor: "#f5f8f7",
 	})
-	_ = a.Win.SetIcon(assets.IconPNG)
+	_ = a.Win.SetIcon(resources.IconPNG)
 	a.RequestAdmin = func() { a.RestartAsAdmin(root, bin) }
 	a.Win.OnRestore(a.Resume)
 	a.Win.OnShow(a.Resume)

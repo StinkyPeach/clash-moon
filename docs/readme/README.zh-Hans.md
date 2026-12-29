@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../../internal/assets/runtime-icon.png" width="104" height="104" alt="Clash Moon 月亮猫" />
+  <img src="../../resources/icon.png" width="104" height="104" alt="Clash Moon 月亮猫" />
 </p>
 
 <h1 align="center">Clash Moon</h1>
