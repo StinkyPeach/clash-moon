@@ -28,7 +28,13 @@ func proxyColumns(width float32) int {
 	return 3
 }
 
-func (a *State) renderProxies(cols int) {
+type proxySection struct {
+	group config.Node
+	nodes []config.Node
+	areas []string
+}
+
+func (a *State) renderProxies() {
 	c := ui.Current()
 	tr := locales.In(c.Locale())
 	if a.Saved.Current() == nil || len(a.Status.Nodes) == 0 {
@@ -59,19 +65,7 @@ func (a *State) renderProxies(cols int) {
 		})
 	}
 
-	// One scrolling surface for every group. Flatten only row metadata:
-	// sorting a large group should not create a widget for every node.
-	type groupRow struct {
-		group int
-		start int // -1 for the group header and optional filter
-	}
-	type section struct {
-		nodes []config.Node
-		areas []string
-	}
-	sections := make([]section, len(groups))
-	var rows []groupRow
-	locate := -1
+	sections := make([]proxySection, len(groups))
 	for index, g := range groups {
 		nodes := make([]config.Node, 0, len(g.All))
 		areas := []string{"全部地区"}
@@ -96,7 +90,32 @@ func (a *State) renderProxies(cols int) {
 			SortNodes(nodes, a.Proxies.Sort)
 		}
 
-		sections[index] = section{nodes, areas}
+		sections[index] = proxySection{g, nodes, areas}
+	}
+
+	// Crossing a column breakpoint only changes how the sorted nodes
+	// are packed into rows. Keep the filtered sections across resizes.
+	ui.DynamicOn(func() int { return proxyColumns(a.width.Get()) }, func(cols int) {
+		a.renderProxyRows(sections, cols)
+	})
+}
+
+func (a *State) renderProxyRows(sections []proxySection, cols int) {
+	tr := locales.In(ui.Current().Locale())
+	type groupRow struct {
+		group int
+		start int // -1 for the group header and optional filter
+	}
+	rowCount := len(sections)
+	for _, part := range sections {
+		if !a.Proxies.Folded[part.group.Name] {
+			rowCount += (len(part.nodes) + cols - 1) / cols
+		}
+	}
+	rows := make([]groupRow, 0, rowCount)
+	locate := -1
+	for index, part := range sections {
+		g, nodes := part.group, part.nodes
 		rows = append(rows, groupRow{index, -1})
 		if a.Proxies.Folded[g.Name] {
 			continue
@@ -116,7 +135,8 @@ func (a *State) renderProxies(cols int) {
 	a.Proxies.Locate = ""
 
 	list := ui.List(rows, func(item groupRow) groupRow { return item }, func(item groupRow, row ui.ListRow) {
-		g, part := groups[item.group], sections[item.group]
+		part := sections[item.group]
+		g := part.group
 		if item.start < 0 {
 			ui.Column().Key(g.Name).Style(s.Gap(8)).Children(func() {
 				GroupHeader(a, g, len(part.nodes), part.areas)
