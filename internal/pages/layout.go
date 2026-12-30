@@ -112,9 +112,7 @@ func renderWindow(a *State) {
 func Body(a *State) {
 	switch a.Page {
 	case config.Groups:
-		ui.DynamicOn(func() [2]int {
-			return [2]int{a.filters.Get(), proxyColumns(a.width.Get())}
-		}, func(key [2]int) { a.renderProxies(key[1]) })
+		ui.DynamicOn(a.filters.Get, func(int) { a.renderProxies() })
 		return
 	case config.Rules:
 		RuleBar(a)

@@ -39,7 +39,13 @@ func (a *State) renderOverview() {
 					}
 					p.Fill(ui.Rect{X: r.X + .7545*r.W - d, Y: r.Y + .29*r.H - d, W: 2 * d, H: 2 * d}, widgets.Hex("#fbfff0").Alpha(alpha), d)
 				}
-				p.Image(assets.Peaks, r, ui.FillBox)
+				// MyGo caches SVGs by pixel size. Stretch one raster across the
+				// banner instead of rasterizing the mountains at every drag step.
+				w, _ := assets.Peaks.Size()
+				w = min(w, 4096/p.Scale()) // Painter.Image's SVG pixel limit at high DPI.
+				p.Transform(ui.Matrix{A: r.W / w, D: 1, X: r.X, Y: r.Y}, func() {
+					p.Image(assets.Peaks, ui.Rect{W: w, H: r.H}, ui.FillBox)
+				})
 			})
 		}).Children(func() {
 			widgets.Clickable(tr.OpenCoreSettings(), func() { a.Navigate(config.Kernel) }).Style(s.Height(24), s.AlignSelf(s.Start)).Style(s.BorderWidth(1), s.BorderColor(widgets.Hex("#c7e2d7")), s.Background(widgets.White.Alpha(.6))).Style(s.Padding(0, 7, 0, 7), s.Gap(5)).Children(func() {
