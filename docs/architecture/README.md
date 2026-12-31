@@ -1,6 +1,6 @@
 # Clash Moon 工程结构
 
-根入口 [main.go](../../main.go) 调用 [app.Run](../../internal/app/app.go)。应用使用一个 Go 模块，MyGo 库和工具版本都由根目录的 `go.mod` 固定。构建工具位于 `cmd`，应用代码集中在 `internal` 的八个包中。
+根入口 [main.go](../../main.go) 调用 [app.Run](../../internal/app/app.go)。应用使用一个 Go 模块，MyGo 库和工具版本都由根目录的 `go.mod` 固定。构建工具位于 `cmd`，应用代码集中在 `internal` 下。
 
 ## 按功能查找代码
 
@@ -16,6 +16,7 @@
 | 应用和内核设置、网络接入、系统代理、TUN、DNS 与嗅探 | [settings.go](../../internal/pages/settings.go)、[network.go](../../internal/pages/network.go)、[overrides.go](../../internal/pages/overrides.go) |
 | 原生控件、弹窗、菜单与主题 | [ui](../../internal/ui)，调用处使用别名 `widgets` 区分 MyGo 的 `ui` |
 | 内核启动、控制接口、路由、流量和更新 | [core](../../internal/core) |
+| 随包内核版本、发行包及校验值 | [kernel](../../internal/kernel)、[bundle-core](../../cmd/bundle-core) |
 | 配置模型、表单校验、订阅处理、SQLite 与 YAML | [config](../../internal/config) |
 | 系统代理、管理员重启、开机启动、进程管理与文件保护 | [platform](../../internal/platform) |
 | 界面语言、字体、SVG 与图标表 | [locales](../../locales)、[assets](../../internal/assets) |
@@ -43,15 +44,45 @@ MyGo 在 UI 线程构建界面。后台任务通过 `Window.Update` 发布结果
 
 根配置中的 `name` 和 `slug` 均为 `clash-moon`。Linux 桌面条目和可执行文件沿用这个名称，Windows 和 macOS 的显示名为 `Clash Moon`。
 
-本地和发布工作流均使用 MyGo 直接打包。以 Linux 为例，已准备好对应架构的 Mihomo 时可跳过前两步。
+本地和发布工作流均使用 MyGo 直接打包。以 Linux 为例，已准备好对应架构的 Mihomo 时可跳过第一步。
 
 ```sh
-go run ./cmd/bundle-core -platform linux/amd64
-go run ./cmd/bundle-core -platform linux/arm64
+go run ./cmd/bundle-core -platform linux
 go tool mygo build -platform linux/amd64,linux/arm64 -o build/release
 ```
 
 单架构可指定 `-platform linux/amd64` 或 `-platform linux/arm64`。正式发行使用对应系统的构建机，确保文件执行权限及平台签名正确。
+
+### 随包内核
+
+在仓库根目录运行 `go run ./cmd/bundle-core`，默认下载当前系统的 amd64 和 arm64 两个架构。每个目标在[清单](../../internal/kernel/manifests/mihomo.json)中独立锁定版本、发行包名称和 SHA-256。省略 `-kernel-version` 时，按各自的锁定版本准备资源，不改写清单。
+
+| `-platform` | 下载范围 |
+| --- | --- |
+| 省略 | 当前系统的 amd64、arm64 |
+| `windows`、`darwin` 或 `linux` | 指定系统的 amd64、arm64 |
+| `linux/amd64`、`windows/386` 等 | 仅指定架构 |
+| `all` | 清单中的全部目标，包含 Windows 386 |
+
+```sh
+# 将当前系统的两个架构更新到最新正式版
+go run ./cmd/bundle-core -kernel-version latest
+
+# 仅更新 Linux amd64
+go run ./cmd/bundle-core -platform linux/amd64 -kernel-version v1.19.34
+
+# 将所有目标统一到同一发行版本
+go run ./cmd/bundle-core -platform all -kernel-version latest
+git diff -- internal/kernel/manifests/mihomo.json
+```
+
+指定 `-kernel-version` 时，工具只更新所选目标的清单条目和 `resources/<系统>-<架构>/mihomo/` 下的内核、许可证及来源说明。所有选中目标通过校验后才替换资源，最后写入清单。更新成功即可打包，无需再下载一次。只提交清单，生成的资源由发布工作流按清单下载。Linux TUN 使用编译时嵌入的对应架构的可执行文件 SHA-256。
+
+如果下载期间清单发生变化，工具会在替换资源前停止，保留已有文件和清单中的修改。
+
+每次只打包一个内核，`-kernel` 默认为 `mihomo`，目前仅支持 Mihomo。`-platform all` 会为所选内核下载清单中的全部平台。`-kernel`、`-platform` 和 `-kernel-version` 都可以省略，显式传入空字符串会报错。
+
+### 应用资源
 
 - 应用和托盘图标统一放在 [resources](../../resources)。更换 1024 × 1024 的 `icon.png` 时，同步更新带留白的 macOS 图标 `darwin/icon.icns` 和 128 × 128 的运行图标 `runtime-icon.png`。
 - [resources 包](../../resources/icons.go) 通过 `go:embed` 嵌入运行图标和当前平台的默认托盘图标。Windows 和 Linux 使用 `tray.png`，macOS 使用系统着色的 `darwin/tray-macos.png`。自定义托盘图标保留原色。

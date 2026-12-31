@@ -105,9 +105,7 @@ jobs:
           go tool mygo vet .
           go test ./...
 
-          for arch in amd64 arm64; do
-            go run ./cmd/bundle-core -platform "$os/$arch"
-          done
+          go run ./cmd/bundle-core -platform "$os"
           echo "TARGET_OS=$os" >> "$GITHUB_ENV"
 
       - name: Build and sign release packages

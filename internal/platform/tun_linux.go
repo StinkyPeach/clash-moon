@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"golang.org/x/sys/unix"
+
+	"clash-moon/internal/kernel"
 )
 
 var (
@@ -37,7 +39,7 @@ func TunPermission() error {
 }
 
 // The portable archive can be extracted in a writable directory. Pin the
-// uncompressed v1.19.33 executable and seal it before displaying any prompt.
+// uncompressed executable and seal it before displaying any prompt.
 // No capabilities are written to the installation or to a user-owned file.
 func verifiedCore(path string) (*os.File, error) {
 	src, err := os.Open(path)
@@ -61,10 +63,11 @@ func verifiedCore(path string) (*os.File, error) {
 }
 
 func validCore(f *os.File) bool {
-	want := map[string]string{
-		"amd64": "817f50b3ac6a8b1c4360c5cf2961906057f3a883d970ebbcb0028a01632b620f",
-		"arm64": "8c73570d9a5f388bc2f58eee0b347ccfab84fb3cf1a0f8f2cf5eac7005fbcdc0",
-	}[runtime.GOARCH]
+	m, err := kernel.Load(kernel.Mihomo)
+	if err != nil {
+		return false
+	}
+	want := m.Platforms["linux/"+runtime.GOARCH].BinarySHA256
 	const required = unix.F_SEAL_WRITE | unix.F_SEAL_GROW | unix.F_SEAL_SHRINK | unix.F_SEAL_SEAL
 	seals, err := unix.FcntlInt(f.Fd(), unix.F_GET_SEALS, 0)
 	if err != nil || seals&required != required {
