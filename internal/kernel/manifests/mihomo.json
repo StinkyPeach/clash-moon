@@ -1,0 +1,43 @@
+{
+  "name": "Mihomo",
+  "repository": "MetaCubeX/mihomo",
+  "platforms": {
+    "darwin/amd64": {
+      "version": "v1.19.35",
+      "archive": "mihomo-darwin-amd64-compatible-v1.19.35.gz",
+      "sha256": "59d6ff6d2e9d38ea5716e430edb400c3492eafb4e9e3eda6b3d933dd5f6f6147"
+    },
+    "darwin/arm64": {
+      "version": "v1.19.35",
+      "archive": "mihomo-darwin-arm64-v1.19.35.gz",
+      "sha256": "82964a173f0c8741e22cf361dd9b78da1e8840c02ec0a1af6b5aa849a684aed7"
+    },
+    "linux/amd64": {
+      "version": "v1.19.35",
+      "archive": "mihomo-linux-amd64-compatible-v1.19.35.gz",
+      "sha256": "798912cbd19709af3851cfa774870c60750f6475d78dbf3379b56c68cd81ed6f",
+      "binarySha256": "ca4825ba317d5c3bdc0822e64216c0f103fa58e4d80e1b2ee38f4e6f073526d4"
+    },
+    "linux/arm64": {
+      "version": "v1.19.35",
+      "archive": "mihomo-linux-arm64-v1.19.35.gz",
+      "sha256": "c905e5b269be631c0b0335ea23e26693d168f01ffc6bedcd818f6e7fa86fcf94",
+      "binarySha256": "482a2c247334e892356598d956d492067d100cc7cc874145b0e0c96e4529db13"
+    },
+    "windows/386": {
+      "version": "v1.19.35",
+      "archive": "mihomo-windows-386-v1.19.35.zip",
+      "sha256": "0b1c077a61c8580ae5d679f48ff8366b8bfddd8862dfbdc9319b86ccce816527"
+    },
+    "windows/amd64": {
+      "version": "v1.19.35",
+      "archive": "mihomo-windows-amd64-compatible-v1.19.35.zip",
+      "sha256": "ef7dd4dfd66a3c0f89325b6a69a946ca0962f5419c2e35df70d64647cde5dc6a"
+    },
+    "windows/arm64": {
+      "version": "v1.19.35",
+      "archive": "mihomo-windows-arm64-v1.19.35.zip",
+      "sha256": "1c97ca17a867bad9a5052cb3a3e2773c7ae6da814acb662c6047549ed7c243d2"
+    }
+  }
+}
