@@ -16,13 +16,22 @@
   <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/Windows-x64%20%7C%20ARM64-10785F?labelColor=253D38" alt="Windows x64 / ARM64" /></a>
   <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/Linux-x64%20%7C%20ARM64-10785F?labelColor=253D38" alt="Linux x64 / ARM64" /></a>
   <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="https://img.shields.io/badge/macOS%2013.0%2B-Intel%20%7C%20Apple%20Silicon-10785F?labelColor=253D38" alt="macOS 13.0+ Intel / Apple Silicon" /></a>
-  <a href="https://github.com/egoist/mygo"><img src="https://img.shields.io/badge/Go-MyGo-10785F?labelColor=253D38" alt="Go · MyGo" /></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-10785F?labelColor=253D38" alt="GPL-3.0" /></a>
+  <a href="https://github.com/egoist/mygo"><img src="https://img.shields.io/badge/build%20with-Go%20%2B%20MyGo-00ADD8" alt="build with Go+MyGo" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-00ADD8" alt="GPL-3.0" /></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><strong>Download latest release</strong></a>
-  &nbsp; · &nbsp; <a href="#features">Features</a>
+  <a href="https://awesomemygo.dev/apps/clash-moon"><img src="https://awesomemygo.dev/badge.svg" alt="Listed on Awesome MyGo" /></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="./docs/readme/download-windows.svg" width="208" height="56" alt="Download Clash Moon for Windows · x64 · ARM64 · EXE / ZIP" /></a>
+  <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="./docs/readme/download-linux.svg" width="208" height="56" alt="Download Clash Moon for Linux · x64 · ARM64 · DEB / RPM" /></a>
+  <a href="https://github.com/StinkyPeach/clash-moon/releases/latest"><img src="./docs/readme/download-macos.svg" width="208" height="56" alt="Download Clash Moon for macOS · Apple Silicon · Intel" /></a>
+</p>
+
+<p align="center">
+  <a href="#features">Features</a>
   &nbsp; · &nbsp; <a href="#platform-support">Platform support</a>
   &nbsp; · &nbsp; <a href="./CHANGELOG.md">Changelog</a>
   &nbsp; · &nbsp; <a href="https://github.com/StinkyPeach/clash-moon/issues">Report an issue</a>

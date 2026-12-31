@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="208" height="56" viewBox="0 0 208 56">
+  <title>macOS — Apple Silicon · Intel</title>
+  <style>
+    svg { color: #18232d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif }
+    .card { fill: #fff; stroke: #d6dee3 }
+    .detail { fill: #536372 }
+    .action { fill: #e1f8f0 }
+    .arrow { stroke: #08775b }
+    @media (prefers-color-scheme: dark) {
+      svg { color: #f0f6fc }
+      .card { fill: #161d25; stroke: #35414d }
+      .detail { fill: #b2bfcb }
+      .action { fill: #163b35 }
+      .arrow { stroke: #74e9c5 }
+    }
+  </style>
+  <rect class="card" x=".5" y=".5" width="207" height="55" rx="13"/>
+  <path fill="currentColor" transform="translate(13 14.5)" d="M12.2 6.1C12 3.1 14.8.3 17.4 0c.2 3.1-2.4 6.2-5.2 6.1ZM22.4 8.8c-4.1 2.5-3.9 8.8.6 10.7-.6 2-3.3 7-5.9 7-1.9 0-2.5-1.1-4.8-1.1s-3.2 1.1-4.9 1.1C4.7 26.5.8 20.1.8 14.2.8 9.8 3.6 6.5 7.6 6.5c2 0 3.5 1.2 4.7 1.2 1.3 0 3.1-1.4 5.3-1.4 2 0 3.8.9 4.8 2.5Z"/>
+  <text x="48" y="25" fill="currentColor" font-size="15" font-weight="600">macOS</text>
+  <text class="detail" x="48" y="41" font-size="10.5">Apple Silicon · Intel</text>
+  <rect class="action" x="172" y="15" width="26" height="26" rx="9"/>
+  <path class="arrow" d="M185 21.5v8m-3.3-3.3 3.3 3.3 3.3-3.3m-9.3 4.3v1.7q0 1.3 1.5 1.3h9q1.5 0 1.5-1.3v-1.7" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

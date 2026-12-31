@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="208" height="56" viewBox="0 0 208 56">
+  <title>Windows — x64 · ARM64 · EXE / ZIP</title>
+  <style>
+    svg { color: #18232d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif }
+    .card { fill: #fff; stroke: #d6dee3 }
+    .detail { fill: #536372 }
+    .action { fill: #e1f8f0 }
+    .arrow { stroke: #08775b }
+    @media (prefers-color-scheme: dark) {
+      svg { color: #f0f6fc }
+      .card { fill: #161d25; stroke: #35414d }
+      .detail { fill: #b2bfcb }
+      .action { fill: #163b35 }
+      .arrow { stroke: #74e9c5 }
+    }
+  </style>
+  <rect class="card" x=".5" y=".5" width="207" height="55" rx="13"/>
+  <linearGradient id="blue" x2="0.7" y2="1">
+    <stop stop-color="#21b4f6"/>
+    <stop offset="1" stop-color="#0969e5"/>
+  </linearGradient>
+  <path fill="url(#blue)" d="M14 17h10v10H14z M26 17h10v10H26z M14 29h10v10H14z M26 29h10v10H26z"/>
+  <text x="48" y="25" fill="currentColor" font-size="15" font-weight="600">Windows</text>
+  <text class="detail" x="48" y="41" font-size="10.5" textLength="107" lengthAdjust="spacingAndGlyphs">x64 · ARM64 · EXE / ZIP</text>
+  <rect class="action" x="172" y="15" width="26" height="26" rx="9"/>
+  <path class="arrow" d="M185 21.5v8m-3.3-3.3 3.3 3.3 3.3-3.3m-9.3 4.3v1.7q0 1.3 1.5 1.3h9q1.5 0 1.5-1.3v-1.7" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
