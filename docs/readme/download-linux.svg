@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="208" height="56" viewBox="0 0 208 56">
+  <title>Linux — x64 · ARM64 · DEB / RPM</title>
+  <style>
+    svg { color: #18232d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif }
+    .card { fill: #fff; stroke: #d6dee3 }
+    .detail { fill: #536372 }
+    .action { fill: #e1f8f0 }
+    .arrow { stroke: #08775b }
+    @media (prefers-color-scheme: dark) {
+      svg { color: #f0f6fc }
+      .card { fill: #161d25; stroke: #35414d }
+      .detail { fill: #b2bfcb }
+      .action { fill: #163b35 }
+      .arrow { stroke: #74e9c5 }
+      .penguin { stroke: #c5cfd9 }
+    }
+  </style>
+  <rect class="card" x=".5" y=".5" width="207" height="55" rx="13"/>
+  <g transform="translate(12 13)">
+    <path class="penguin" d="M13 1C8.9 1 6.7 4.1 6.7 8.3c0 3.2-1.3 4.6-3 7.3C.4 21.1 2.2 26.8 7 28c3.4.9 8.3.9 12 0 4.7-1.1 6.4-7 3.3-12.4-1.7-2.7-3-4.1-3-7.3C19.3 4.1 17.1 1 13 1Z" fill="#1e2632" stroke-width=".8"/>
+    <g fill="#fff">
+      <ellipse cx="10.6" cy="8.9" rx="2" ry="2.8"/>
+      <ellipse cx="15.4" cy="8.9" rx="2" ry="2.8"/>
+      <path d="M13 11c-4.3 0-7 6.4-7 10.7C6 25 8.8 27 13 27s7-2 7-5.3C20 17.4 17.3 11 13 11Z"/>
+    </g>
+    <g fill="#17212c">
+      <ellipse cx="11.1" cy="9.4" rx="1" ry="1.5"/>
+      <ellipse cx="14.9" cy="9.4" rx="1" ry="1.5"/>
+    </g>
+    <g fill="#ffb324" stroke="#d9850b" stroke-width=".5" stroke-linejoin="round">
+      <path d="M9.1 11.9Q13 8.3 16.9 11.9Q13 16.2 9.1 11.9Z"/>
+      <path d="M1.5 26.7 2 24l2.4-.6Q6 21 8 23.7l2.3 3.3c.9 1.6-.9 2.7-2.9 2.2l-5.1-1.1q-1.2-.3-.8-1.4Zm23 0L24 24l-2.4-.6Q20 21 18 23.7L15.7 27c-.9 1.6.9 2.7 2.9 2.2l5.1-1.1q1.2-.3.8-1.4Z"/>
+    </g>
+  </g>
+  <text x="48" y="25" fill="currentColor" font-size="15" font-weight="600">Linux</text>
+  <text class="detail" x="48" y="41" font-size="10.5" textLength="114" lengthAdjust="spacingAndGlyphs">x64 · ARM64 · DEB / RPM</text>
+  <rect class="action" x="172" y="15" width="26" height="26" rx="9"/>
+  <path class="arrow" d="M185 21.5v8m-3.3-3.3 3.3 3.3 3.3-3.3m-9.3 4.3v1.7q0 1.3 1.5 1.3h9q1.5 0 1.5-1.3v-1.7" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
