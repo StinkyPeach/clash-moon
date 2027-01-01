@@ -1,13 +1,13 @@
 package app
 
 import (
-	"encoding/base64"
 	"runtime"
 	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"clash-moon/internal/assets"
 	"clash-moon/internal/config"
 	"clash-moon/internal/pages"
 	"clash-moon/resources"
@@ -19,7 +19,7 @@ type Host struct {
 	Meter       *mygo.Window
 	Rotor       Motion
 	Tray        *mygo.Tray
-	TrayKey     string
+	trayIcon    assets.TrayIcon
 	retryTray   time.Time
 	menu        *trayMenu
 	nativeMenu  *systemTray
@@ -77,21 +77,22 @@ func (a *Host) SyncDesktop() {
 		return
 	}
 	f := w.Forms[config.App]
-	key := trayName(w.Enabled[config.System], w.Enabled[config.TUN])
-	asset := f["icon."+key]
 	if f.On("hideTray") {
 		a.retryTray = time.Time{}
 		if a.Tray != nil {
 			a.closeMenu()
 			a.Tray.Destroy()
 			a.Tray = nil
+			a.trayIcon = assets.TrayIcon{}
 			a.nativeMenu = nil
 		}
 	} else if a.Tray != nil || !time.Now().Before(a.retryTray) {
+		state := a.trayState()
+		icon := assets.TrayFor(state, f)
 		if a.Tray == nil {
 			// Keep the tray available even if a saved custom image cannot load.
 			opts := mygo.TrayOptions{
-				Icon:           resources.TrayPNG,
+				Icon:           icon.BuiltinPNG(),
 				IconIsTemplate: resources.TrayIsTemplate,
 				ToolTip:        "Clash Moon",
 			}
@@ -112,15 +113,19 @@ func (a *Host) SyncDesktop() {
 				} else {
 					t.OnRightClick(a.toggleMenu)
 				}
-				a.TrayKey = ""
+				a.trayIcon = assets.TrayFor(state, nil)
 			}
 		}
-		if a.Tray != nil && a.TrayKey != asset {
-			icon, template := trayIcon(asset)
-			if err := a.Tray.SetIcon(icon, template); err != nil {
+		if a.Tray != nil && a.trayIcon != icon {
+			if err := a.Tray.SetIcon(icon.PNG()); err != nil {
+				// A broken custom image must not leave the previous mode on display.
+				if a.Tray.SetIcon(icon.BuiltinPNG(), resources.TrayIsTemplate) == nil {
+					a.trayIcon = icon
+				}
 				a.Failure(err.Error())
+			} else {
+				a.trayIcon = icon
 			}
-			a.TrayKey = asset
 		}
 		if a.nativeMenu != nil {
 			a.nativeMenu.sync()
@@ -132,27 +137,21 @@ func (a *Host) SyncDesktop() {
 	}
 }
 
-func trayIcon(asset string) ([]byte, bool) {
-	// Only the built-in macOS mask should be tinted by the system.
-	if asset != "" {
-		if b, err := base64.StdEncoding.DecodeString(asset); err == nil && len(b) > 0 {
-			return b, false
-		}
-	}
-	return resources.TrayPNG, resources.TrayIsTemplate
+func (a *Host) trayState() string {
+	return trayName(a.Saved.Enabled[config.System], a.Saved.Enabled[config.TUN])
 }
 
 func trayName(proxy, tun bool) string {
 	if proxy && tun {
-		return "同时开启"
+		return assets.TrayBoth
 	}
 	if proxy {
-		return "系统代理"
+		return assets.TrayProxy
 	}
 	if tun {
-		return "虚拟网卡"
+		return assets.TrayTUN
 	}
-	return "默认图标"
+	return assets.TrayDefault
 }
 
 func (a *Host) setMeterTitle(title string) {
