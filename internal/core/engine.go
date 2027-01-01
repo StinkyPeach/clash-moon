@@ -120,6 +120,15 @@ func (e *Engine) commit(next config.Workspace, kind, replacedID string) error {
 			if e.run == nil {
 				return errors.New("内核未运行，请在内核设置中重试")
 			}
+			if w.Enabled[config.TUN] {
+				if err := platform.TunPermission(); err != nil {
+					return err
+				}
+			}
+			// On Unix a TUN change can also change DNS or require a new process.
+			if runtime.GOOS == "windows" && kind == config.TUN {
+				return e.patchTUN(w)
+			}
 			return e.reload(w)
 		}
 	}
