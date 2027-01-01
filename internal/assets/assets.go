@@ -19,10 +19,9 @@ var art []byte
 var symbols []byte
 
 var (
-	Cat, _      = ui.DecodeImage(resources.IconPNG)
-	TrayIcon, _ = ui.DecodeImage(resources.TrayPNG)
-	Peaks       = ui.MustParseSVG(art)
-	Glyphs      = map[string]*ui.SVG{}
+	Cat, _ = ui.DecodeImage(resources.IconPNG)
+	Peaks  = ui.MustParseSVG(art)
+	Glyphs = map[string]*ui.SVG{}
 )
 
 func init() {

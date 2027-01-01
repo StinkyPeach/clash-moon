@@ -72,14 +72,14 @@ func (m Motion) settleTime() float64 {
 	return meterRamp.Seconds() + math.Abs(m.restAngle()-m.angle)/240
 }
 
-func (m Motion) Draw(p *ui.Painter, r ui.Rect) {
+func (m Motion) Draw(p *ui.Painter, r ui.Rect, icon ui.ImageSource) {
 	now := p.Now()
 	angle, _ := m.position(now)
 	if m.target > 0 || !m.at.IsZero() && now.Sub(m.at).Seconds() < m.settleTime() {
 		p.AnimationFrame()
 	}
 	p.Transform(ui.Rotation(float32(math.Mod(angle, 360))).Around(r.X+r.W/2, r.Y+r.H/2), func() {
-		p.Image(assets.Cat, r, ui.Contain)
+		p.Image(icon, r, ui.Contain)
 	})
 }
 
@@ -127,11 +127,17 @@ func (a *Host) SyncMeter(visible bool, floating func()) {
 type meterReading struct {
 	up, down int64
 	spin     bool
+	icon     assets.TrayIcon
 }
 
 func (a *Host) reading() meterReading {
 	up, down := a.Speeds()
-	return meterReading{up, down, a.Saved.Forms[config.App].On("spin")}
+	f := a.Saved.Forms[config.App]
+	// The meter also follows mode changes when the system tray is hidden.
+	return meterReading{
+		up: up, down: down, spin: f.On("spin"),
+		icon: assets.TrayFor(a.trayState(), f),
+	}
 }
 
 func (a *Host) meterUpdate() {
@@ -148,15 +154,21 @@ func (a *Host) Floating() {
 			a.meterSignal = nil
 		}
 	})
-	ui.Dynamic(func() { a.renderMeter(sig.Get()) })
+	var image assets.TrayImage
+	ui.Dynamic(func() {
+		v := sig.Get()
+		a.renderMeter(v, image.Get(v.icon))
+	})
 }
 
-func (a *Host) renderMeter(v meterReading) {
+func (a *Host) renderMeter(v meterReading, icon ui.ImageSource) {
 	c := ui.Current()
 	a.Rotor.Update(c.Now(), v.spin, v.up, v.down)
 	widgets.Row(0).Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(widgets.White)).Children(func() {
 		ui.ButtonBase().Label(locales.In(c.Locale()).ShowMainWindow()).Style(s.Cursor(s.CursorPointer), s.Width(46), s.Height(MeterHeight), s.Align(s.Center), s.Justify(s.Center)).OnClick(a.Show).Children(func() {
-			ui.Box().Style(s.Width(36), s.Height(36)).Draw(a.Rotor.Draw)
+			ui.Box().Style(s.Width(36), s.Height(36)).Draw(func(p *ui.Painter, r ui.Rect) {
+				a.Rotor.Draw(p, r, icon)
+			})
 		})
 		ui.Box().Style(s.Width(1), s.Height(28), s.Background(widgets.Line))
 		widgets.Flex(ui.Column()).Style(s.Height(MeterHeight), s.Padding(0, 5, 0, 5)).Style(s.Justify(s.Center)).DragWindow().Children(func() {
