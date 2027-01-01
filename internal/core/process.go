@@ -325,12 +325,28 @@ func (p *Process) waitReady(w config.Workspace, timeout time.Duration) (string, 
 	}
 }
 
-func (e *Engine) reload(w config.Workspace) error {
-	if w.Enabled[config.TUN] {
-		if err := platform.TunPermission(); err != nil {
-			return err
-		}
+// PATCH keeps the active rules, providers and proxy selections intact. Use the
+// same TUN fields for the live listener and the next start, including empty lists.
+func (e *Engine) patchTUN(w config.Workspace) error {
+	cfg, err := config.Configuration(w, e.run.Addr, e.run.Secret)
+	if err != nil {
+		return err
 	}
+	b, err := yaml.Marshal(cfg)
+	if err != nil {
+		return err
+	}
+	tun := cfg["tun"]
+	if !w.Enabled[config.TUN] {
+		tun = config.Doc{"enable": false}
+	}
+	if err = e.run.Set("PATCH", "/configs", config.Doc{"tun": tun}); err != nil {
+		return err
+	}
+	return e.verifyAndWrite(w, b)
+}
+
+func (e *Engine) reload(w config.Workspace) error {
 	b, err := config.Compile(w, e.run.Addr, e.run.Secret)
 	if err != nil {
 		return err
@@ -338,17 +354,21 @@ func (e *Engine) reload(w config.Workspace) error {
 	if err = e.run.Set("PUT", "/configs?force=true", map[string]string{"payload": string(b)}); err != nil {
 		return err
 	}
-	if err = e.run.verify(context.Background(), w); err != nil {
-		return err
-	}
-	if err = e.syncDNS(w); err != nil {
-		return err
-	}
-	if err = platform.AtomicWrite(filepath.Join(e.work, "config.yaml"), b); err != nil {
+	if err = e.verifyAndWrite(w, b); err != nil {
 		return err
 	}
 	e.updateRouting(w)
 	return e.run.Restore(w)
+}
+
+func (e *Engine) verifyAndWrite(w config.Workspace, b []byte) error {
+	if err := e.run.verify(context.Background(), w); err != nil {
+		return err
+	}
+	if err := e.syncDNS(w); err != nil {
+		return err
+	}
+	return platform.AtomicWrite(filepath.Join(e.work, "config.yaml"), b)
 }
 
 func validateMihomo(cfg config.Doc, exe, dir, work string) error {
