@@ -10,6 +10,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"clash-moon/internal/assets"
 	"clash-moon/internal/config"
 	"clash-moon/internal/core"
 	widgets "clash-moon/internal/ui"
@@ -59,7 +60,6 @@ func New(w config.Workspace) *State {
 		Overview:      Overview{AutoIP: true, Cursor: -1},
 		Proxies:       Proxies{Sort: "延迟升序", Region: "全部地区", Folded: map[string]bool{}, Filters: map[string]bool{}},
 		Subscriptions: Subscriptions{Refreshing: map[string]bool{}},
-		Settings:      Settings{Icons: map[string]ui.ImageSource{}},
 		Rules:         Rules{RuleType: "全部类型"},
 		Connections:   Connections{Order: "下载速度"},
 		Logs:          Logs{Level: "调试"},
@@ -178,7 +178,7 @@ type Logs struct {
 type Settings struct {
 	Tab          int
 	IconState    int
-	Icons        map[string]ui.ImageSource
+	preview      assets.TrayImage
 	ShowSecret   bool
 	FoldFallback bool
 }

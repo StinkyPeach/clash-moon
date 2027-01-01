@@ -85,5 +85,5 @@ git diff -- internal/kernel/manifests/mihomo.json
 ### 应用资源
 
 - 应用和托盘图标统一放在 [resources](../../resources)。更换 1024 × 1024 的 `icon.png` 时，同步更新带留白的 macOS 图标 `darwin/icon.icns` 和 128 × 128 的运行图标 `runtime-icon.png`。
-- [resources 包](../../resources/icons.go) 通过 `go:embed` 嵌入运行图标和当前平台的默认托盘图标。Windows 和 Linux 使用 `tray.png`，macOS 使用系统着色的 `darwin/tray-macos.png`。自定义托盘图标保留原色。
+- [resources 包](../../resources/icons.go) 通过 `go:embed` 嵌入运行图标和当前平台的三枚托盘图标。Windows 和 Linux 使用 `tray.png`、`tray-proxy.png` 和 `tray-tun.png`，macOS 使用 `darwin/tray-macos*.png` 单色模板，由系统着色。[图标选择逻辑](../../internal/assets/tray.go) 由托盘、悬浮窗和设置页预览共用。悬浮窗按已保存的模式更新，即使网速为零或托盘隐藏也会切换。系统代理与 TUN 同时开启时沿用 TUN 图标，包括自定义图标，单独设置的双开图标优先。自定义图标保留原色。
 - MyGo 通过 `icon` 和 `macos.icon` 读取打包图标。`resources/darwin/` 下的资源仅随 macOS 应用分发。许可文件和对应平台的 Mihomo 随应用分发。开发缓存位于 `.mygo`，构建输出位于 `build`。

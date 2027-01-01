@@ -99,21 +99,10 @@ func (a *State) renderSettings() {
 				return
 			}
 			a.Setting("custom", tr.CustomTrayIcon(), func() {
-				states := []string{"默认图标", "系统代理", "虚拟网卡", "同时开启"}
+				states := []string{assets.TrayDefault, assets.TrayProxy, assets.TrayTUN, assets.TrayBoth}
 				v := states[a.Settings.IconState]
 				key := "icon." + v
-				img := assets.TrayIcon
-				if data := f[key]; data != "" {
-					if a.Settings.Icons[data] == nil {
-						// Only the selected tray preview is visible.
-						clear(a.Settings.Icons)
-						raw, _ := base64.StdEncoding.DecodeString(data)
-						a.Settings.Icons[data], _ = ui.DecodeImage(raw)
-					}
-					if a.Settings.Icons[data] != nil {
-						img = a.Settings.Icons[data]
-					}
-				}
+				img := a.Settings.preview.Get(assets.TrayFor(v, f))
 				ui.Image(func() ui.ImageSource { return img }).Style(s.Width(30), s.Height(30))
 				widgets.SelectBox("图标状态", &v, states, 135).OnChange(func() {
 					for i, x := range states {
@@ -141,7 +130,7 @@ func (a *State) renderSettings() {
 					})
 				})
 				if f[key] != "" {
-					widgets.Button("", tr.Restore(), false, func() { delete(f, key); clear(a.Settings.Icons) })
+					widgets.Button("", tr.Restore(), false, func() { delete(f, key) })
 				}
 			})
 		})
